@@ -13,6 +13,7 @@ dependencies:
   sqlite3: ^3.7.1
   url_launcher: ^6.3.2
   xml: ^7.1.0
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

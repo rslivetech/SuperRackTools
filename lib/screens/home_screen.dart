@@ -2,7 +2,7 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:path/path.dart' as p;
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -277,8 +277,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } on MissingPluginException {
       // The Windows runner does not yet register file-open associations.
     } on PlatformException catch (e) {
-      if (mounted)
+      if (mounted) {
         _message(tr('无法打开文件', 'Unable to open file'), e.message ?? e.code);
+      }
     }
   }
 
@@ -1336,8 +1337,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _openAboutLink(Uri uri) async {
     final opened = await launchUrl(uri);
-    if (!opened && mounted)
+    if (!opened && mounted) {
       _message(tr('无法打开', 'Unable to open'), uri.toString());
+    }
   }
 
   IconData _themeIcon(ThemeMode mode) => switch (mode) {

@@ -1,7 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
@@ -182,8 +182,9 @@ class _PresetsScreenState extends State<PresetsScreen> {
       }
       if (mounted) _message(tr('已创建副本：$name', 'Created copy: $name'));
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _message(tr('复制预设失败：$error', 'Failed to duplicate preset: $error'));
+      }
     }
   }
 
@@ -241,13 +242,14 @@ class _PresetsScreenState extends State<PresetsScreen> {
         selectedIds: Set<int>.from(_selected),
         draft: _currentDraft,
       );
-      if (mounted)
+      if (mounted) {
         _message(
           tr(
             '已导出 ${_selected.length} 个预设',
             'Exported ${_selected.length} presets',
           ),
         );
+      }
     } catch (error) {
       _message('$error');
     }

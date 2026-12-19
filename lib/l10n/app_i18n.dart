@@ -31,16 +31,10 @@ class AppI18n {
     ),
   ];
 
-  static AppLanguage _language = AppLanguage.zh;
-
-  static AppLanguage get language => _language;
-
-  static set language(AppLanguage value) {
-    _language = value;
-  }
+  static AppLanguage language = AppLanguage.zh;
 
   static bool get isEnglish {
-    switch (_language) {
+    switch (language) {
       case AppLanguage.zh:
         return false;
       case AppLanguage.en:

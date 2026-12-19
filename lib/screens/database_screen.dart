@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' hide Row;
 import '../l10n/app_i18n.dart';
@@ -315,8 +315,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         await _service.closeDatabaseCopy(db);
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _status = tr('无法读取对象：$e', 'Unable to read object: $e'));
+      }
     }
   }
 
@@ -634,10 +635,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             .first
             .values
             .first;
-        if (integrity != 'ok')
+        if (integrity != 'ok') {
           throw SessionException(
             tr('完整性检查失败：$integrity', 'Integrity check failed: $integrity'),
           );
+        }
         final foreignKeys = db.select('PRAGMA foreign_key_check');
         if (foreignKeys.isNotEmpty) {
           throw SessionException(

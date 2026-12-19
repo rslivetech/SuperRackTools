@@ -87,8 +87,9 @@ class SessionToolsService {
       final rows = db.select('SELECT preset FROM user_presets WHERE id=?', [
         presetId,
       ]);
-      if (rows.isEmpty)
+      if (rows.isEmpty) {
         throw SessionException(tr('预设已不存在。', 'Preset no longer exists.'));
+      }
       return rows.single['preset']! as String;
     } finally {
       db.close();
@@ -158,19 +159,21 @@ class SessionToolsService {
     required int snapshotId,
     required Map<int, String> names,
   }) async {
-    if (names.isEmpty)
+    if (names.isEmpty) {
       throw SessionException(
         tr('没有选择要修改的通道。', 'No channels selected to update.'),
       );
+    }
     await _editCopy(source, destination, (db) {
       db.execute('BEGIN IMMEDIATE');
       try {
         for (final entry in names.entries) {
           final name = entry.value.trim();
-          if (name.isEmpty)
+          if (name.isEmpty) {
             throw SessionException(
               tr('通道名不能为空。', 'Channel name cannot be empty.'),
             );
+          }
           db.execute(
             'UPDATE snapshot_chainer SET name=? WHERE chainer_id=? AND snapshot_id=?',
             [name, entry.key, snapshotId],
@@ -225,8 +228,9 @@ class SessionToolsService {
             entry.value ? 1 : 0,
             entry.key,
           ]);
-          if (db.updatedRows != 1)
+          if (db.updatedRows != 1) {
             throw SessionException(tr('Rack 已不存在。', 'Rack no longer exists.'));
+          }
         }
         for (final entry in pluginBypass.entries) {
           db.execute(
@@ -266,10 +270,11 @@ class SessionToolsService {
         for (final snapshotEntry in namesBySnapshot.entries) {
           for (final entry in snapshotEntry.value.entries) {
             final name = entry.value.trim();
-            if (name.isEmpty)
+            if (name.isEmpty) {
               throw SessionException(
                 tr('通道名不能为空。', 'Channel name cannot be empty.'),
               );
+            }
             db.execute(
               'UPDATE snapshot_chainer SET name=? WHERE chainer_id=? AND snapshot_id=?',
               [name, entry.key, snapshotEntry.key],
@@ -317,8 +322,9 @@ class SessionToolsService {
           final row = db.select('SELECT preset FROM user_presets WHERE id=?', [
             entry.key,
           ]);
-          if (row.isEmpty)
+          if (row.isEmpty) {
             throw SessionException(tr('预设已不存在。', 'Preset no longer exists.'));
+          }
           final updated = _renamePresetXml(
             row.first['preset']! as String,
             name,
@@ -489,8 +495,9 @@ class SessionToolsService {
     required Set<int> selectedIds,
     PresetEditDraft? draft,
   }) async {
-    if (selectedIds.isEmpty)
+    if (selectedIds.isEmpty) {
       throw SessionException(tr('没有选择预设。', 'No presets selected.'));
+    }
     final db = await _openReadCopy(sessionPath, 'export-presets');
     try {
       _requireTable(db, 'user_presets');
@@ -646,20 +653,22 @@ class SessionToolsService {
             .first
             .values
             .join('.');
-        if (version != '4.3.0.5')
+        if (version != '4.3.0.5') {
           throw SessionException(
             tr(
               '新工程结构版本复核失败。',
               'New session schema version verification failed.',
             ),
           );
+        }
         final count = db
             .select('SELECT mixer_channel_count FROM mixer_settings')
             .first['mixer_channel_count'];
-        if (count != 64)
+        if (count != 64) {
           throw SessionException(
             tr('64 Rack 设置复核失败。', '64-rack setup verification failed.'),
           );
+        }
       } finally {
         db.close();
       }
@@ -804,8 +813,9 @@ class SessionToolsService {
         entry.value ? 1 : 0,
         entry.key,
       ]);
-      if (db.updatedRows != 1)
+      if (db.updatedRows != 1) {
         throw SessionException(tr('Rack 已不存在。', 'Rack no longer exists.'));
+      }
     }
     for (final entry in draft.pluginBypass.entries) {
       db.execute(
@@ -838,8 +848,9 @@ class SessionToolsService {
       final row = db.select('SELECT preset FROM user_presets WHERE id=?', [
         entry.key,
       ]);
-      if (row.isEmpty)
+      if (row.isEmpty) {
         throw SessionException(tr('预设已不存在。', 'Preset no longer exists.'));
+      }
       db.execute('UPDATE user_presets SET name=?,preset=? WHERE id=?', [
         name,
         _renamePresetXml(row.first['preset']! as String, name),
@@ -930,16 +941,18 @@ class SessionToolsService {
 
   void _verifyDb(Database db) {
     final integrity = db.select('PRAGMA integrity_check').first.values.first;
-    if (integrity != 'ok')
+    if (integrity != 'ok') {
       throw SessionException(
         tr(
           'SQLite 完整性检查失败：$integrity',
           'SQLite integrity check failed: $integrity',
         ),
       );
+    }
     final foreignKeys = db.select('PRAGMA foreign_key_check');
-    if (foreignKeys.isNotEmpty)
+    if (foreignKeys.isNotEmpty) {
       throw SessionException(tr('外键检查失败。', 'Foreign key check failed.'));
+    }
   }
 
   void _requireTable(Database db, String name) {
@@ -1103,10 +1116,11 @@ class SessionToolsService {
     final root = XmlDocument.parse(rawXml).rootElement;
     if (root.name.local == 'Preset') return root;
     final preset = root.findElements('Preset').firstOrNull;
-    if (preset == null)
+    if (preset == null) {
       throw SessionException(
         tr('预设 XML 中没有 Preset。', 'No Preset found in preset XML.'),
       );
+    }
     return preset;
   }
 
@@ -1120,8 +1134,9 @@ class SessionToolsService {
     String name, {
     required int exceptId,
   }) {
-    if (name.isEmpty)
+    if (name.isEmpty) {
       throw SessionException(tr('预设名称不能为空。', 'Preset name cannot be empty.'));
+    }
     if (db.select(
       'SELECT 1 FROM user_presets WHERE name=? COLLATE NOCASE AND id<>?',
       [name, exceptId],
