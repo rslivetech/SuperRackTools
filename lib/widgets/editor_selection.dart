@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_i18n.dart';
+
 class SelectableIndexBadge extends StatelessWidget {
   const SelectableIndexBadge({
     super.key,
@@ -69,7 +71,7 @@ class EditorSelectionToolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return PopupMenuButton<String>(
-      tooltip: '选择操作',
+      tooltip: tr('选择操作', 'Selection actions'),
       onSelected: (action) {
         switch (action) {
           case 'all':
@@ -85,20 +87,23 @@ class EditorSelectionToolbar extends StatelessWidget {
         }
       },
       itemBuilder: (_) => [
-        const PopupMenuItem(value: 'all', child: Text('全选')),
-        const PopupMenuItem(value: 'clear', child: Text('全不选')),
-        const PopupMenuItem(value: 'invert', child: Text('反选')),
+        PopupMenuItem(value: 'all', child: Text(tr('全选', 'Select all'))),
+        PopupMenuItem(value: 'clear', child: Text(tr('全不选', 'Select none'))),
+        PopupMenuItem(
+          value: 'invert',
+          child: Text(tr('反选', 'Invert selection')),
+        ),
         if (onCopy != null)
           PopupMenuItem(
             value: 'copy',
             enabled: count == 1,
-            child: const Text('复制'),
+            child: Text(tr('复制', 'Duplicate')),
           ),
         if (onDelete != null)
           PopupMenuItem(
             value: 'delete',
             enabled: count > 0,
-            child: const Text('删除'),
+            child: Text(tr('删除', 'Delete')),
           ),
       ],
       child: Container(
@@ -118,7 +123,7 @@ class EditorSelectionToolbar extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              '$count 已选',
+              tr('$count 已选', '$count selected'),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: colors.onSecondaryContainer,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../l10n/app_i18n.dart';
 import '../models/session_tools.dart';
 import '../services/session_tools_service.dart';
 import '../widgets/editor_selection.dart';
@@ -111,9 +112,9 @@ class _PresetsScreenState extends State<PresetsScreen> {
     final value = await showDialog<String>(
       context: context,
       builder: (context) => _PresetNameDialog(
-        title: '重命名预设',
+        title: tr('重命名预设', 'Rename Preset'),
         initialName: _renames[preset.id] ?? preset.name,
-        confirmLabel: '确定',
+        confirmLabel: tr('确定', 'OK'),
       ),
     );
     if (value == null || value.isEmpty || !mounted) return;
@@ -125,7 +126,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
     final after = _snapshotDraft();
     widget.onCommand(
       EditorCommand(
-        label: '重命名预设',
+        label: tr('重命名预设', 'Rename preset'),
         undo: () => _restoreDraft(before),
         redo: () => _restoreDraft(after),
       ),
@@ -136,10 +137,10 @@ class _PresetsScreenState extends State<PresetsScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (context) => _PresetNameDialog(
-        title: '复制预设',
+        title: tr('复制预设', 'Duplicate Preset'),
         initialName: '${_displayName(preset)} Copy',
-        fieldLabel: '新预设名称',
-        confirmLabel: '创建副本',
+        fieldLabel: tr('新预设名称', 'New preset name'),
+        confirmLabel: tr('创建副本', 'Duplicate'),
       ),
     );
     if (name == null || name.isEmpty || !mounted) return;
@@ -166,7 +167,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
       final after = _snapshotDraft();
       widget.onCommand(
         EditorCommand(
-          label: '复制预设',
+          label: tr('复制预设', 'Duplicate preset'),
           undo: () => _restoreDraft(before),
           redo: () => _restoreDraft(after),
         ),
@@ -179,9 +180,10 @@ class _PresetsScreenState extends State<PresetsScreen> {
           duration: const Duration(milliseconds: 220),
         );
       }
-      if (mounted) _message('已创建副本：$name');
+      if (mounted) _message(tr('已创建副本：$name', 'Created copy: $name'));
     } catch (error) {
-      if (mounted) _message('复制预设失败：$error');
+      if (mounted)
+        _message(tr('复制预设失败：$error', 'Failed to duplicate preset: $error'));
     }
   }
 
@@ -196,7 +198,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
     final after = _snapshotDraft();
     widget.onCommand(
       EditorCommand(
-        label: '删除预设',
+        label: tr('删除预设', 'Delete presets'),
         undo: () => _restoreDraft(before),
         redo: () => _restoreDraft(after),
       ),
@@ -213,7 +215,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
     final after = _snapshotDraft();
     widget.onCommand(
       EditorCommand(
-        label: '删除预设',
+        label: tr('删除预设', 'Delete presets'),
         undo: () => _restoreDraft(before),
         redo: () => _restoreDraft(after),
       ),
@@ -223,7 +225,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
   Future<void> _exportSelected() async {
     if (_selected.isEmpty) return;
     final picked = await FilePicker.platform.saveFile(
-      dialogTitle: '导出所选预设',
+      dialogTitle: tr('导出所选预设', 'Export selected presets'),
       fileName: '${p.basenameWithoutExtension(_sessionPath)}_presets.xps',
       type: FileType.custom,
       allowedExtensions: const ['xps'],
@@ -239,7 +241,13 @@ class _PresetsScreenState extends State<PresetsScreen> {
         selectedIds: Set<int>.from(_selected),
         draft: _currentDraft,
       );
-      if (mounted) _message('已导出 ${_selected.length} 个预设');
+      if (mounted)
+        _message(
+          tr(
+            '已导出 ${_selected.length} 个预设',
+            'Exported ${_selected.length} presets',
+          ),
+        );
     } catch (error) {
       _message('$error');
     }
@@ -286,12 +294,17 @@ class _PresetsScreenState extends State<PresetsScreen> {
       final after = _snapshotDraft();
       widget.onCommand(
         EditorCommand(
-          label: '导入预设',
+          label: tr('导入预设', 'Import presets'),
           undo: () => _restoreDraft(before),
           redo: () => _restoreDraft(after),
         ),
       );
-      _message('已加入 ${imported.length} 个待保存预设');
+      _message(
+        tr(
+          '已加入 ${imported.length} 个待保存预设',
+          'Added ${imported.length} pending presets',
+        ),
+      );
     } catch (error) {
       if (mounted) {
         setState(() => _busy = false);
@@ -404,14 +417,14 @@ class _PresetsScreenState extends State<PresetsScreen> {
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _importSelected,
                       icon: const Icon(Icons.file_open_rounded, size: 18),
-                      label: const Text('导入 XPS'),
+                      label: Text(tr('导入 XPS', 'Import XPS')),
                     ),
                     OutlinedButton.icon(
                       onPressed: _busy || _selected.isEmpty
                           ? null
                           : _exportSelected,
                       icon: const Icon(Icons.ios_share_rounded, size: 18),
-                      label: const Text('导出所选'),
+                      label: Text(tr('导出所选', 'Export selected')),
                     ),
                   ],
                   selection: _selectionToolbar(),
@@ -419,7 +432,9 @@ class _PresetsScreenState extends State<PresetsScreen> {
                 const Divider(height: 1),
                 Expanded(
                   child: _presets.isEmpty
-                      ? const Center(child: Text('没有 User Presets'))
+                      ? Center(
+                          child: Text(tr('没有 User Presets', 'No User Presets')),
+                        )
                       : Listener(
                           onPointerDown: (event) {
                             if (event.kind == PointerDeviceKind.mouse &&
@@ -474,7 +489,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
                               final after = List<UserPreset>.of(_presets);
                               widget.onCommand(
                                 EditorCommand(
-                                  label: '调整预设顺序',
+                                  label: tr('调整预设顺序', 'Reorder presets'),
                                   undo: () => _restoreOrder(before),
                                   redo: () => _restoreOrder(after),
                                 ),
@@ -491,7 +506,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
                                 key: ValueKey(preset.id),
                                 subtitle:
                                     _importedXmlById.containsKey(preset.id)
-                                    ? const Text('待保存')
+                                    ? Text(tr('待保存', 'Pending'))
                                     : null,
                                 leading: SelectableIndexBadge(
                                   key: key,
@@ -525,7 +540,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
                                       color: Theme.of(
                                         context,
                                       ).colorScheme.onSurfaceVariant,
-                                      tooltip: '重命名',
+                                      tooltip: tr('重命名', 'Rename'),
                                       onPressed: deleted
                                           ? null
                                           : () => _rename(preset),
@@ -535,7 +550,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
                                       color: Theme.of(
                                         context,
                                       ).colorScheme.onSurfaceVariant,
-                                      tooltip: '复制',
+                                      tooltip: tr('复制', 'Duplicate'),
                                       onPressed: deleted
                                           ? null
                                           : () => _duplicate(preset),
@@ -547,7 +562,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
                                       color: Theme.of(
                                         context,
                                       ).colorScheme.onSurfaceVariant,
-                                      tooltip: '删除',
+                                      tooltip: tr('删除', 'Delete'),
                                       onPressed: deleted
                                           ? null
                                           : () => _deletePreset(preset),
@@ -557,7 +572,10 @@ class _PresetsScreenState extends State<PresetsScreen> {
                                     ),
                                     const SizedBox(width: 24),
                                     Tooltip(
-                                      message: '拖动调整预设顺序',
+                                      message: tr(
+                                        '拖动调整预设顺序',
+                                        'Drag to reorder presets',
+                                      ),
                                       child: ReorderableDragStartListener(
                                         index: index,
                                         child: const Padding(
@@ -632,7 +650,12 @@ class _PresetPickerDialogState extends State<_PresetPickerDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('选择预设 · ${widget.presets.length}'),
+    title: Text(
+      tr(
+        '选择预设 · ${widget.presets.length}',
+        'Select Presets · ${widget.presets.length}',
+      ),
+    ),
     content: SizedBox(
       width: 480,
       height: 480,
@@ -661,11 +684,11 @@ class _PresetPickerDialogState extends State<_PresetPickerDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(tr('取消', 'Cancel')),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, _selected),
-        child: const Text('导入'),
+        child: Text(tr('导入', 'Import')),
       ),
     ],
   );
@@ -712,7 +735,7 @@ class _PresetNameDialogState extends State<_PresetNameDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(tr('取消', 'Cancel')),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, _controller.text.trim()),

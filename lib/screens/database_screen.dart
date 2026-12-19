@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' hide Row;
+import '../l10n/app_i18n.dart';
 import '../services/session_service.dart';
 import '../services/safe_file_publisher.dart';
 
@@ -32,7 +33,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   List<Map<String, Object?>> _originalRows = const [];
   final Map<String, List<Map<String, Object?>>> _draftRowsByObject = {};
   bool _isView = false;
-  String _status = '打开 .sprk 数据库以浏览所有数据表';
+  String _status = tr(
+    '打开 .sprk 数据库以浏览所有数据表',
+    'Open a .sprk database to browse all tables',
+  );
   bool _busy = false;
   bool _showAdvancedWarning = true;
   double _sidebarWidth = 240;
@@ -85,16 +89,21 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('放弃数据库修改？'),
-        content: const Text('继续操作会丢弃所有尚未保存的表修改。'),
+        title: Text(tr('放弃数据库修改？', 'Discard database changes?')),
+        content: Text(
+          tr(
+            '继续操作会丢弃所有尚未保存的表修改。',
+            'Continuing will discard all unsaved table changes.',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('继续编辑'),
+            child: Text(tr('继续编辑', 'Keep editing')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('放弃修改'),
+            child: Text(tr('放弃修改', 'Discard')),
           ),
         ],
       ),
@@ -158,7 +167,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _status = '跨表查找失败：$e';
+          _status = tr('跨表查找失败：$e', 'Cross-table search failed: $e');
         });
       }
     }
@@ -219,7 +228,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (!mounted) return;
     setState(() {
       _busy = true;
-      _status = '正在读取数据库结构…';
+      _status = tr('正在读取数据库结构…', 'Loading database schema...');
     });
     try {
       final db = await _service.openDatabaseCopy(path);
@@ -240,7 +249,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           _originalRows = const [];
           _draftRowsByObject.clear();
           _busy = false;
-          _status = '${objects.length} 个表或视图';
+          _status = tr(
+            '${objects.length} 个表或视图',
+            '${objects.length} tables or views',
+          );
         });
         widget.onUnsavedChangesChanged?.call(false);
         widget.onPathChanged?.call(path);
@@ -251,7 +263,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _status = '读取失败：$e';
+          _status = tr('读取失败：$e', 'Read failed: $e');
         });
       }
     }
@@ -290,7 +302,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
               .map((r) => Map<String, Object?>.from(r))
               .toList();
           _isView = type == 'view';
-          _status = '${rows.length} 行';
+          _status = tr('${rows.length} 行', '${rows.length} rows');
           if (!preserveSearch) {
             _findText = '';
             _findController.clear();
@@ -303,7 +315,8 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         await _service.closeDatabaseCopy(db);
       }
     } catch (e) {
-      if (mounted) setState(() => _status = '无法读取对象：$e');
+      if (mounted)
+        setState(() => _status = tr('无法读取对象：$e', 'Unable to read object: $e'));
     }
   }
 
@@ -346,7 +359,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('查找并替换'),
+          title: Text(tr('查找并替换', 'Find and Replace')),
           content: SizedBox(
             width: 440,
             child: Column(
@@ -355,25 +368,27 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                 TextField(
                   controller: find,
                   autofocus: true,
-                  decoration: const InputDecoration(labelText: '查找内容'),
+                  decoration: InputDecoration(labelText: tr('查找内容', 'Find')),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: replacement,
-                  decoration: const InputDecoration(labelText: '替换为'),
+                  decoration: InputDecoration(
+                    labelText: tr('替换为', 'Replace with'),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 CheckboxListTile(
                   value: wholeTable,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('搜索所有列'),
+                  title: Text(tr('搜索所有列', 'Search all columns')),
                   onChanged: (v) =>
                       setDialogState(() => wholeTable = v ?? true),
                 ),
                 if (!wholeTable)
                   DropdownButtonFormField<String>(
                     initialValue: columnName,
-                    decoration: const InputDecoration(labelText: '列'),
+                    decoration: InputDecoration(labelText: tr('列', 'Column')),
                     items: [
                       for (final c in _columns)
                         DropdownMenuItem(
@@ -388,7 +403,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                 CheckboxListTile(
                   value: _matchCase,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('区分大小写'),
+                  title: Text(tr('区分大小写', 'Match case')),
                   onChanged: (v) =>
                       setDialogState(() => _matchCase = v ?? false),
                 ),
@@ -398,11 +413,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消'),
+              child: Text(tr('取消', 'Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('全部替换'),
+              child: Text(tr('全部替换', 'Replace all')),
             ),
           ],
         ),
@@ -453,9 +468,16 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     });
     _captureCurrentDraft();
     if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('已替换 $count 处；另存为后写入文件')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(
+              '已替换 $count 处；另存为后写入文件',
+              'Replaced $count occurrences; save a copy to write changes',
+            ),
+          ),
+        ),
+      );
     }
   }
 
@@ -483,26 +505,31 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('编辑 $column'),
+        title: Text(tr('编辑 $column', 'Edit $column')),
         content: TextField(
           controller: controller,
           autofocus: true,
           minLines: 1,
           maxLines: 8,
-          decoration: const InputDecoration(hintText: '留空保存为空字符串；NULL 请使用专用按钮'),
+          decoration: InputDecoration(
+            hintText: tr(
+              '留空保存为空字符串；NULL 请使用专用按钮',
+              'Leave empty for an empty string; use the button for NULL',
+            ),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: Text(tr('取消', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, '\u0000NULL'),
-            child: const Text('设为 NULL'),
+            child: Text(tr('设为 NULL', 'Set NULL')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('应用'),
+            child: Text(tr('应用', 'Apply')),
           ),
         ],
       ),
@@ -521,7 +548,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (source == null || _selected == null || _isView) return;
     _captureCurrentDraft();
     final destination = await FilePicker.platform.saveFile(
-      dialogTitle: '保存数据库副本',
+      dialogTitle: tr('保存数据库副本', 'Save database copy'),
       fileName: '${p.basenameWithoutExtension(source)}_edited.sprk',
       type: FileType.custom,
       allowedExtensions: const ['sprk'],
@@ -531,12 +558,17 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         ? destination
         : '$destination.sprk';
     if (await File(dst).exists()) {
-      setState(() => _status = '目标文件已存在，请选择新文件名');
+      setState(
+        () => _status = tr(
+          '目标文件已存在，请选择新文件名',
+          'Target file already exists. Choose a new name',
+        ),
+      );
       return;
     }
     setState(() {
       _busy = true;
-      _status = '正在写入并验证副本…';
+      _status = tr('正在写入并验证副本…', 'Writing and verifying copy...');
     });
     String? copy;
     try {
@@ -557,14 +589,24 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             final pk = info.where((r) => (r['pk'] as int) > 0).toList()
               ..sort((a, b) => (a['pk'] as int).compareTo(b['pk'] as int));
             if (pk.isEmpty) {
-              throw SessionException('$table 没有主键，无法安全定位行并保存修改。');
+              throw SessionException(
+                tr(
+                  '$table 没有主键，无法安全定位行并保存修改。',
+                  '$table has no primary key; cannot safely update rows.',
+                ),
+              );
             }
             final originalRows = db
                 .select('SELECT * FROM ${_quote(table)}')
                 .map((row) => Map<String, Object?>.from(row))
                 .toList();
             if (draft.value.length != originalRows.length) {
-              throw SessionException('$table 行数在编辑期间发生变化，请重新打开数据库。');
+              throw SessionException(
+                tr(
+                  '$table 行数在编辑期间发生变化，请重新打开数据库。',
+                  'Row count of $table changed during editing. Please reopen the database.',
+                ),
+              );
             }
             final sets = columns.map((c) => '${_quote(c)}=?').join(',');
             final where = pk
@@ -592,10 +634,18 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             .first
             .values
             .first;
-        if (integrity != 'ok') throw SessionException('完整性检查失败：$integrity');
+        if (integrity != 'ok')
+          throw SessionException(
+            tr('完整性检查失败：$integrity', 'Integrity check failed: $integrity'),
+          );
         final foreignKeys = db.select('PRAGMA foreign_key_check');
         if (foreignKeys.isNotEmpty) {
-          throw const SessionException('外键检查失败，修改没有保存。');
+          throw SessionException(
+            tr(
+              '外键检查失败，修改没有保存。',
+              'Foreign key check failed. Changes were not saved.',
+            ),
+          );
         }
       } finally {
         db.close();
@@ -610,7 +660,12 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       );
       try {
         if (await dstFile.exists()) {
-          throw const SessionException('目标文件已存在，请选择新文件名。');
+          throw SessionException(
+            tr(
+              '目标文件已存在，请选择新文件名。',
+              'Target file already exists. Choose a new name.',
+            ),
+          );
         }
         await File(copy).copy(staged.path);
         await SafeFilePublisher.publishNoReplace(staged, dstFile);
@@ -621,7 +676,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         setState(() {
           _path = dst;
           _busy = false;
-          _status = '副本已保存并通过 SQLite 完整性检查';
+          _status = tr(
+            '副本已保存并通过 SQLite 完整性检查',
+            'Copy saved and passed SQLite integrity check',
+          );
           _originalRows = _rows
               .map((row) => Map<String, Object?>.from(row))
               .toList();
@@ -632,13 +690,13 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('已保存：$dst')));
+        ).showSnackBar(SnackBar(content: Text(tr('已保存：$dst', 'Saved: $dst'))));
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _status = '保存失败：$e';
+          _status = tr('保存失败：$e', 'Save failed: $e');
         });
       }
     } finally {
@@ -652,7 +710,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     onPopInvokedWithResult: (didPop, _) => _handlePop(didPop),
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('SQLite 数据库浏览器'),
+        title: Text(tr('SQLite 数据库浏览器', 'SQLite Database Browser')),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => _handlePop(false),
@@ -661,13 +719,13 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           TextButton.icon(
             onPressed: _busy ? null : _open,
             icon: const Icon(Icons.folder_open),
-            label: const Text('打开'),
+            label: Text(tr('打开', 'Open')),
           ),
           if (_selected != null && !_isView)
             TextButton.icon(
               onPressed: _busy ? null : _saveCopy,
               icon: const Icon(Icons.save_alt),
-              label: const Text('另存为'),
+              label: Text(tr('另存为', 'Save as')),
             ),
         ],
       ),
@@ -682,11 +740,16 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           if (_showAdvancedWarning)
             MaterialBanner(
               leading: const Icon(Icons.warning_amber_rounded),
-              content: const Text('高级功能：直接编辑数据库可能损坏文件，请确认了解操作影响后再修改。'),
+              content: Text(
+                tr(
+                  '高级功能：直接编辑数据库可能损坏文件，请确认了解操作影响后再修改。',
+                  'Advanced: editing the database directly may corrupt the file. Proceed with caution.',
+                ),
+              ),
               actions: [
                 TextButton(
                   onPressed: () => setState(() => _showAdvancedWarning = false),
-                  child: const Text('知道了'),
+                  child: Text(tr('知道了', 'OK')),
                 ),
               ],
             ),
@@ -702,9 +765,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                     controller: _findController,
                     decoration: InputDecoration(
                       isDense: true,
-                      hintText: '查找',
+                      hintText: tr('查找', 'Find'),
                       suffixIcon: IconButton(
-                        tooltip: '清除',
+                        tooltip: tr('清除', 'Clear'),
                         onPressed: () {
                           _findController.clear();
                           setState(() {
@@ -724,7 +787,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  tooltip: '上一个匹配项',
+                  tooltip: tr('上一个匹配项', 'Previous match'),
                   onPressed:
                       _findText.isEmpty ||
                           (_selected == null && _globalMatches.isEmpty)
@@ -733,7 +796,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                   icon: const Icon(Icons.keyboard_arrow_up),
                 ),
                 IconButton(
-                  tooltip: '下一个匹配项',
+                  tooltip: tr('下一个匹配项', 'Next match'),
                   onPressed:
                       _findText.isEmpty ||
                           (_selected == null && _globalMatches.isEmpty)
@@ -755,7 +818,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                 FilterChip(
                   label: const Text('Aa'),
                   selected: _matchCase,
-                  tooltip: '区分大小写',
+                  tooltip: tr('区分大小写', 'Match case'),
                   onSelected: (value) => setState(() {
                     _matchCase = value;
                     _activeMatch = 0;
@@ -765,7 +828,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                 OutlinedButton.icon(
                   onPressed: _selected == null || _isView ? null : _showReplace,
                   icon: const Icon(Icons.find_replace),
-                  label: const Text('替换'),
+                  label: Text(tr('替换', 'Replace')),
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
@@ -773,7 +836,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                       ? null
                       : _findAcrossDatabase,
                   icon: const Icon(Icons.manage_search),
-                  label: const Text('查找所有表'),
+                  label: Text(tr('查找所有表', 'Search all tables')),
                 ),
               ],
             ),
@@ -784,11 +847,14 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
               dense: true,
               leading: const Icon(Icons.search),
               title: Text(
-                '${_activeMatch + 1} / ${_globalMatches.length} · ${_globalMatches[_activeMatch].$1} · 第 ${_globalMatches[_activeMatch].$2 + 1} 行 · ${_globalMatches[_activeMatch].$3}',
+                tr(
+                  '${_activeMatch + 1} / ${_globalMatches.length} · ${_globalMatches[_activeMatch].$1} · 第 ${_globalMatches[_activeMatch].$2 + 1} 行 · ${_globalMatches[_activeMatch].$3}',
+                  '${_activeMatch + 1} / ${_globalMatches.length} · ${_globalMatches[_activeMatch].$1} · Row ${_globalMatches[_activeMatch].$2 + 1} · ${_globalMatches[_activeMatch].$3}',
+                ),
               ),
               trailing: TextButton(
                 onPressed: () => _activateGlobalMatch(_activeMatch),
-                child: const Text('定位'),
+                child: Text(tr('定位', 'Go')),
               ),
             ),
           Expanded(
@@ -826,9 +892,23 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                 ),
                 Expanded(
                   child: _selected == null
-                      ? const Center(child: Text('选择左侧数据表或视图'))
+                      ? Center(
+                          child: Text(
+                            tr(
+                              '选择左侧数据表或视图',
+                              'Select a table or view on the left',
+                            ),
+                          ),
+                        )
                       : _rows.isEmpty
-                      ? Center(child: Text('$_selected 没有可显示的行'))
+                      ? Center(
+                          child: Text(
+                            tr(
+                              '$_selected 没有可显示的行',
+                              'No rows to display in $_selected',
+                            ),
+                          ),
+                        )
                       : Scrollbar(
                           thumbVisibility: true,
                           child: SingleChildScrollView(

@@ -7,6 +7,7 @@
     <img src="https://img.shields.io/badge/架构-Apple%20Silicon%20%7C%20Intel%20%7C%20ARM64-357a68" alt="支持的处理器架构" />
     <img src="https://img.shields.io/badge/许可证-GPL--3.0-7c5aa6" alt="GNU GPL v3.0" />
   </p>
+  <p><strong>中文</strong> | <a href="README.en.md">English</a></p>
 </div>
 
 SuperRackTools 是一款用于编辑 Waves SuperRack `.sprk` 会话的桌面工具。你可以集中整理通道名称、批量调整 Snapshot 状态和管理 User Presets，再将结果保存为一个新的会话文件。
@@ -73,7 +74,34 @@ Flutter 桌面应用还依赖 Flutter 运行库、插件和 `data/` 资源目录
 
 先在 SuperRack 中关闭该会话，再确认同目录没有关联的 `-wal`、`-shm` 或 journal 文件，然后重新打开。
 
+**macOS 首次打开提示“无法验证开发者”、“移到废纸篓 / Move to Trash”怎么办？**
+
+因为 macOS 安装包使用自签证书且未经过 Apple 公证（Notarization），首次启动时 Gatekeeper 会拦截：
+
+1. 确保应用是从本项目的 [Releases 页面](../../releases/latest) 下载的。
+2. 弹窗提示“无法验证”并显示“移到废纸篓（Move to Trash）”时，先点击**完成（Done）**（不要点移到废纸篓）。
+3. 打开**系统设置 → 隐私与安全性**，向下滚动到“安全性”区域，点击 SuperRackTools 旁边的**仍要打开（Open Anyway）**，并输入系统密码确认即可。
+
+或者你也可以在终端中移除隔离属性后再打开（请确认路径与你的实际安装位置一致）：
+
+```bash
+xattr -cr /Applications/SuperRackTools.app
+```
+
+**Windows 首次运行提示“Windows 已保护你的电脑”或浏览器拦截下载怎么办？**
+
+因为 Windows 安装包和便携版未进行商业代码签名，Windows SmartScreen 或浏览器可能会弹出风险提示：
+
+1. 确保文件是从本项目的 [Releases 页面](../../releases/latest) 下载的。
+2. **浏览器下载拦截**（如 Edge / Chrome 提示“不常下载”）：在下载列表中点击更多操作，选择**保留（Keep）→ 仍然保留（Keep anyway）**。
+3. **SmartScreen 蓝屏拦截**（提示“Windows 已保护你的电脑 / Windows protected your PC”）：点击**更多信息（More info）**，再点击**仍要运行（Run anyway）**即可。
+4. **UAC 用户账户控制提示**：使用 MSI 安装包时系统会请求管理员权限以写入 `Program Files`，确认发布者为本地文件并来自官方 Releases 后点击**是**继续安装。
+
 ## 项目文档
 
 - [更新日志](CHANGELOG.md)
 - [GNU GPL-3.0 许可证](LICENSE)
+
+## 法律声明
+
+SuperRackTools 是独立的第三方开源工具，与 Waves Audio Ltd. 没有任何隶属、赞助、授权或背书关系。文中提及的 “Waves”、“SuperRack” 及相关名称与标识均归其各自权利人所有，仅用于说明兼容性。使用本工具修改会话文件前，请自行保留原始备份并确认符合你所使用的软件许可协议。

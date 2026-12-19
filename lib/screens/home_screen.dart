@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../l10n/app_i18n.dart';
 import '../models/rack.dart';
 import '../services/session_service.dart';
 import '../models/session_tools.dart';
@@ -30,10 +31,14 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.language,
+    required this.onLanguageChanged,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final AppLanguage language;
+  final ValueChanged<AppLanguage> onLanguageChanged;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -60,7 +65,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<SessionSnapshot> _snapshots = const [];
   SessionSnapshot? _selectedSnapshot;
   String? _source;
-  String _status = '选择一个 .sprk 工程文件，开始编辑';
+  String _status = tr(
+    '选择一个 .sprk 工程文件，开始编辑',
+    'Select a .sprk session file to start editing',
+  );
   bool? _dragSelectionTarget;
   bool _busy = false;
   int _editorGeneration = 0;
@@ -107,16 +115,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
-          title: const Text('退出 SuperRackTools？'),
-          content: const Text('当前有未保存的修改。退出后这些修改将丢失。'),
+          title: Text(tr('退出 SuperRackTools？', 'Quit SuperRackTools?')),
+          content: Text(
+            tr(
+              '当前有未保存的修改。退出后这些修改将丢失。',
+              'You have unsaved changes. They will be lost if you quit.',
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('继续编辑'),
+              child: Text(tr('继续编辑', 'Keep editing')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('放弃并退出'),
+              child: Text(tr('放弃并退出', 'Discard and quit')),
             ),
           ],
         ),
@@ -264,7 +277,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } on MissingPluginException {
       // The Windows runner does not yet register file-open associations.
     } on PlatformException catch (e) {
-      if (mounted) _message('无法打开文件', e.message ?? e.code);
+      if (mounted)
+        _message(tr('无法打开文件', 'Unable to open file'), e.message ?? e.code);
     }
   }
 
@@ -278,16 +292,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final discard = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('丢弃未保存修改？'),
-          content: const Text('当前编辑区的修改尚未保存。'),
+          title: Text(tr('丢弃未保存修改？', 'Discard unsaved changes?')),
+          content: Text(
+            tr('当前编辑区的修改尚未保存。', 'Your current changes have not been saved.'),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('继续编辑'),
+              child: Text(tr('继续编辑', 'Keep editing')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('丢弃并打开'),
+              child: Text(tr('丢弃并打开', 'Discard and open')),
             ),
           ],
         ),
@@ -301,13 +317,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     setState(() {
       _busy = true;
-      _status = '正在安全读取会话…';
+      _status = tr('正在安全读取会话…', 'Safely reading session...');
     });
     try {
       final snapshots = await _tools.readSnapshots(path);
       final available = snapshots.where((s) => s.rackCount > 0).toList();
       if (available.isEmpty) {
-        throw const SessionException('会话中没有可编辑的 Snapshot。');
+        throw SessionException(
+          tr(
+            '会话中没有可编辑的 Snapshot。',
+            'No editable Snapshots found in this session.',
+          ),
+        );
       }
       final selected = available.firstWhere(
         (s) => s.number == -1,
@@ -347,15 +368,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _editors.addAll(racks.map((r) => TextEditingController(text: r.name)));
         _editorsBySnapshot[selected.id] = List.of(_editors);
         _busy = false;
-        _status = '已载入 ${racks.length} 个 Rack · 编辑后保存为新副本';
+        _status = tr(
+          '已载入 ${racks.length} 个 Rack · 编辑后保存为新副本',
+          'Loaded ${racks.length} racks · Save changes as a new copy',
+        );
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _status = '读取失败';
+        _status = tr('读取失败', 'Read failed');
       });
-      _message('无法打开文件', '$e');
+      _message(tr('无法打开文件', 'Unable to open file'), '$e');
     }
   }
 
@@ -406,7 +430,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (mounted) {
         setState(() {
           _busy = false;
-          _status = '读取 Snapshot 失败：$error';
+          _status = tr(
+            '读取 Snapshot 失败：$error',
+            'Failed to read Snapshot: $error',
+          );
         });
       }
     }
@@ -486,7 +513,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (before == null) return;
     final after = _captureVisibleNameValues();
     _recordCommand(
-      '编辑通道名称',
+      tr('编辑通道名称', 'Edit channel names'),
       () => _applyNameValues(before),
       () => _applyNameValues(after),
     );
@@ -627,7 +654,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _snapshotMode = 0;
         });
       }
-      _message('读取全部快照失败', '$error');
+      _message(tr('读取全部快照失败', 'Failed to read all snapshots'), '$error');
     }
   }
 
@@ -719,20 +746,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final selected = _selectedSnapshot;
     return Row(
       children: [
-        const Text('编辑模式', style: TextStyle(fontWeight: FontWeight.w600)),
+        Text(
+          tr('编辑模式', 'Edit mode'),
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         const SizedBox(width: 12),
         SegmentedButton<int>(
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 0, label: Text('当前快照')),
+          segments: [
+            ButtonSegment(value: 0, label: Text(tr('当前快照', 'Current'))),
             ButtonSegment(
               value: 1,
               label: Tooltip(
-                message: '全部快照可能覆盖每个 Snapshot 中已有的设置。',
-                child: Text('全部快照'),
+                message: tr(
+                  '全部快照可能覆盖每个 Snapshot 中已有的设置。',
+                  'All Snapshots may overwrite existing settings in every Snapshot.',
+                ),
+                child: Text(tr('全部快照', 'All')),
               ),
             ),
-            ButtonSegment(value: 2, label: Text('指定快照')),
+            ButtonSegment(value: 2, label: Text(tr('指定快照', 'Specific'))),
           ],
           selected: {_snapshotMode},
           onSelectionChanged: _busy
@@ -754,7 +787,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       )
                       ? selected?.id
                       : null,
-                  hint: const Text('选择快照'),
+                  hint: Text(tr('选择快照', 'Select snapshot')),
                   items: [
                     for (final snapshot in _snapshots.where(
                       (snapshot) => snapshot.number != -1,
@@ -782,7 +815,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final result = await showDialog<(String, String)?>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(operation),
+        title: Text(switch (operation) {
+          'prefix' => tr('添加前缀', 'Add prefix'),
+          'suffix' => tr('添加后缀', 'Add suffix'),
+          'number' => tr('添加编号', 'Add numbering'),
+          _ => tr('查找替换', 'Find & replace'),
+        }),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -790,29 +828,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               controller: primary,
               autofocus: true,
               decoration: InputDecoration(
-                labelText: operation == '查找替换'
-                    ? '查找'
-                    : operation == '添加编号'
-                    ? '起始编号'
-                    : '文字',
+                labelText: operation == 'replace'
+                    ? tr('查找', 'Find')
+                    : operation == 'number'
+                    ? tr('起始编号', 'Starting number')
+                    : tr('文字', 'Text'),
               ),
             ),
-            if (operation == '查找替换')
+            if (operation == 'replace')
               TextField(
                 controller: secondary,
-                decoration: const InputDecoration(labelText: '替换为'),
+                decoration: InputDecoration(
+                  labelText: tr('替换为', 'Replace with'),
+                ),
               ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: Text(tr('取消', 'Cancel')),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(context, (primary.text, secondary.text)),
-            child: const Text('应用'),
+            child: Text(tr('应用', 'Apply')),
           ),
         ],
       ),
@@ -832,9 +872,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final i = indices[n];
         final old = _editors[i].text;
         final updated = switch (operation) {
-          '添加前缀' => '${result.$1}$old',
-          '添加后缀' => '$old${result.$1}',
-          '添加编号' =>
+          'prefix' => '${result.$1}$old',
+          'suffix' => '$old${result.$1}',
+          'number' =>
             '$old ${int.tryParse(result.$1) == null ? n + 1 : int.parse(result.$1) + n}',
           _ => result.$1.isEmpty ? old : old.replaceAll(result.$1, result.$2),
         };
@@ -885,7 +925,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('保存修改摘要'),
+        title: Text(tr('保存修改摘要', 'Save Changes Summary')),
         content: SizedBox(
           width: 440,
           child: Column(
@@ -893,7 +933,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '共 $_changeCount 项修改将写入新的 .sprk 副本。',
+                tr(
+                  '共 $_changeCount 项修改将写入新的 .sprk 副本。',
+                  '$_changeCount changes will be written to a new .sprk copy.',
+                ),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
@@ -904,7 +947,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     children: [
                       Expanded(child: Text(e.key)),
                       Text(
-                        '${e.value} 项',
+                        tr('${e.value} 项', '${e.value}'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -912,26 +955,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text('下一步将打开系统窗口选择保存位置。', style: TextStyle(fontSize: 12)),
+              Text(
+                tr(
+                  '下一步将打开系统窗口选择保存位置。',
+                  'Next, a system dialog will open to choose where to save.',
+                ),
+                style: const TextStyle(fontSize: 12),
+              ),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('继续编辑'),
+            child: Text(tr('继续编辑', 'Keep editing')),
           ),
           FilledButton.icon(
             onPressed: () => Navigator.pop(context, true),
             icon: const Icon(Icons.folder_open_rounded),
-            label: const Text('选择保存位置'),
+            label: Text(tr('选择保存位置', 'Choose save location')),
           ),
         ],
       ),
     );
     if (!mounted || proceed != true) return;
     final selected = await FilePicker.platform.saveFile(
-      dialogTitle: '保存 SuperRack 文件副本',
+      dialogTitle: tr('保存 SuperRack 文件副本', 'Save SuperRack session copy'),
       fileName: '${p.basenameWithoutExtension(source)}_renamed',
       type: FileType.custom,
       allowedExtensions: const ['sprk'],
@@ -942,7 +991,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final destination = _withSprkExtension(selected);
     setState(() {
       _busy = true;
-      _status = '正在保存并验证数据库…';
+      _status = tr('正在保存并验证数据库…', 'Saving and verifying database...');
     });
     try {
       _captureCurrentNameDraft();
@@ -960,17 +1009,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _status = '已保存并通过完整性检查';
+        _status = tr('已保存并通过完整性检查', 'Saved and passed integrity check');
       });
       await _load(destination, afterSave: true);
-      if (mounted) _message('全部修改已保存', destination);
+      if (mounted) _message(tr('全部修改已保存', 'All changes saved'), destination);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _status = '保存失败';
+        _status = tr('保存失败', 'Save failed');
       });
-      _message('未能保存会话', '$e');
+      _message(tr('未能保存会话', 'Failed to save session'), '$e');
     }
   }
 
@@ -998,7 +1047,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ...preset.importedXmlById.keys,
               }.length +
               (preset.reordered ? 1 : 0);
-    return {'通道名称': names, '状态设置': matrix, '用户预设': presetCount};
+    return {
+      tr('通道名称', 'Channel Names'): names,
+      tr('状态设置', 'Status Matrix'): matrix,
+      tr('用户预设', 'User Presets'): presetCount,
+    };
   }
 
   Future<void> _pasteNames() async {
@@ -1017,8 +1070,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final emptyIndex = names.indexWhere((e) => e.trim().isEmpty);
     if (names.length != _racks.length || emptyIndex >= 0) {
       _message(
-        '名称列表有误',
-        '需要 ${_racks.length} 行，当前 ${names.length} 行。${emptyIndex >= 0 ? '\n第 ${emptyIndex + 1} 行为空。' : ''}',
+        tr('名称列表有误', 'Invalid name list'),
+        tr(
+          '需要 ${_racks.length} 行，当前 ${names.length} 行。${emptyIndex >= 0 ? '\n第 ${emptyIndex + 1} 行为空。' : ''}',
+          'Expected ${_racks.length} lines, got ${names.length}.${emptyIndex >= 0 ? '\nLine ${emptyIndex + 1} is empty.' : ''}',
+        ),
       );
       return;
     } else {
@@ -1032,7 +1088,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       });
       final after = _captureVisibleNameValues();
       _recordCommand(
-        '批量粘贴通道名称',
+        tr('批量粘贴通道名称', 'Bulk paste channel names'),
         () => _applyNameValues(before),
         () => _applyNameValues(after),
       );
@@ -1049,7 +1105,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('知道了'),
+            child: Text(tr('知道了', 'OK')),
           ),
         ],
       ),
@@ -1148,7 +1204,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'SUPERRACKTOOLS BY SIMON@RSLIVETECH',
+              'SUPERRACKTOOLS BY RSLIVETECH',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
                 letterSpacing: 2.2,
@@ -1157,20 +1213,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: 3),
-            const Text(
-              'SuperRack 文件整理工具',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+            Text(
+              tr('SuperRack 文件整理工具', 'SuperRack Session Organizer'),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
             ),
           ],
         ),
       ),
       IconButton(
-        tooltip: '关于',
+        tooltip: tr('关于', 'About'),
         icon: const Icon(Icons.info_outline_rounded),
         onPressed: _showAbout,
       ),
+      PopupMenuButton<AppLanguage>(
+        tooltip: tr('语言', 'Language'),
+        initialValue: widget.language,
+        onSelected: widget.onLanguageChanged,
+        icon: const Icon(Icons.language_rounded),
+        itemBuilder: (context) => [
+          _languageMenuItem(
+            AppLanguage.system,
+            Icons.brightness_auto_rounded,
+            tr('跟随系统', 'System'),
+          ),
+          for (final option in AppI18n.options)
+            _languageMenuItem(
+              option.language,
+              Icons.language_rounded,
+              option.nativeName,
+            ),
+        ],
+      ),
       PopupMenuButton<ThemeMode>(
-        tooltip: '外观',
+        tooltip: tr('外观', 'Appearance'),
         initialValue: widget.themeMode,
         onSelected: widget.onThemeModeChanged,
         icon: Icon(_themeIcon(widget.themeMode)),
@@ -1178,19 +1253,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _themeMenuItem(
             ThemeMode.system,
             Icons.brightness_auto_rounded,
-            '跟随系统',
+            tr('跟随系统', 'System'),
           ),
-          _themeMenuItem(ThemeMode.light, Icons.light_mode_rounded, '浅色'),
-          _themeMenuItem(ThemeMode.dark, Icons.dark_mode_rounded, '深色'),
+          _themeMenuItem(
+            ThemeMode.light,
+            Icons.light_mode_rounded,
+            tr('浅色', 'Light'),
+          ),
+          _themeMenuItem(
+            ThemeMode.dark,
+            Icons.dark_mode_rounded,
+            tr('深色', 'Dark'),
+          ),
         ],
       ),
       IconButton(
-        tooltip: '新建工程',
+        tooltip: tr('新建工程', 'New Session'),
         icon: const Icon(Icons.add_box_outlined),
         onPressed: _busy ? null : _createNewSession,
       ),
       IconButton(
-        tooltip: 'SQLite 数据库浏览器（高级）',
+        tooltip: tr('SQLite 数据库浏览器（高级）', 'SQLite Database Browser (Advanced)'),
         icon: const Icon(Icons.storage_rounded),
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -1208,32 +1291,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _showAbout() => showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('关于 SuperRackTools'),
+      title: Text(tr('关于 SuperRackTools', 'About SuperRackTools')),
       content: SizedBox(
         width: 360,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _AboutInfoRow(label: '开发者', value: 'Simon Rao'),
+            _AboutInfoRow(
+              label: tr('开发者', 'Developer'),
+              value: 'RS Live Technologies',
+            ),
             const SizedBox(height: 12),
-            const _AboutInfoRow(label: '版本', value: 'v2.0.0'),
+            _AboutInfoRow(label: tr('版本', 'Version'), value: 'v2.0.2'),
             const SizedBox(height: 12),
             _AboutLinkRow(
               label: 'GitHub',
-              value: 'imrsp/SuperRackTools',
+              value: 'rslivetech/SuperRackTools',
               icon: Icons.open_in_new_rounded,
               onPressed: () => _openAboutLink(
-                Uri.https('github.com', '/imrsp/SuperRackTools'),
+                Uri.https('github.com', '/rslivetech/SuperRackTools'),
               ),
             ),
             const SizedBox(height: 12),
             _AboutLinkRow(
-              label: '邮箱',
-              value: 'i@rsp.ink',
+              label: tr('邮箱', 'Email'),
+              value: 'livetech@lplus.ltd',
               icon: Icons.mail_outline_rounded,
-              onPressed: () =>
-                  _openAboutLink(Uri(scheme: 'mailto', path: 'i@rsp.ink')),
+              onPressed: () => _openAboutLink(
+                Uri(scheme: 'mailto', path: 'livetech@lplus.ltd'),
+              ),
             ),
           ],
         ),
@@ -1241,7 +1328,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('关闭'),
+          child: Text(tr('关闭', 'Close')),
         ),
       ],
     ),
@@ -1249,7 +1336,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _openAboutLink(Uri uri) async {
     final opened = await launchUrl(uri);
-    if (!opened && mounted) _message('无法打开', uri.toString());
+    if (!opened && mounted)
+      _message(tr('无法打开', 'Unable to open'), uri.toString());
   }
 
   IconData _themeIcon(ThemeMode mode) => switch (mode) {
@@ -1257,6 +1345,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ThemeMode.light => Icons.light_mode_rounded,
     ThemeMode.dark => Icons.dark_mode_rounded,
   };
+
+  PopupMenuItem<AppLanguage> _languageMenuItem(
+    AppLanguage language,
+    IconData icon,
+    String label,
+  ) => PopupMenuItem(
+    value: language,
+    child: Row(
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: 12),
+        Expanded(child: Text(label)),
+        if (widget.language == language)
+          const Icon(Icons.check_rounded, size: 18),
+      ],
+    ),
+  );
 
   PopupMenuItem<ThemeMode> _themeMenuItem(
     ThemeMode mode,
@@ -1296,10 +1401,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('当前会话', style: TextStyle(fontSize: 12)),
+                Text(
+                  tr('当前会话', 'Current session'),
+                  style: const TextStyle(fontSize: 12),
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  _source == null ? '尚未选择文件' : p.basename(_source!),
+                  _source == null
+                      ? tr('尚未选择文件', 'No file selected')
+                      : p.basename(_source!),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 15,
@@ -1313,7 +1423,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           OutlinedButton.icon(
             onPressed: _busy ? null : _open,
             icon: const Icon(Icons.upload_file_rounded),
-            label: const Text('打开文件'),
+            label: Text(tr('打开文件', 'Open file')),
           ),
         ],
       ),
@@ -1324,21 +1434,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     builder: (context, constraints) {
       final navigation = SegmentedButton<int>(
         showSelectedIcon: false,
-        segments: const [
+        segments: [
           ButtonSegment(
             value: 0,
-            label: Text('通道名称'),
-            icon: Icon(Icons.drive_file_rename_outline_rounded),
+            label: Text(tr('通道名称', 'Channels')),
+            icon: const Icon(Icons.drive_file_rename_outline_rounded),
           ),
           ButtonSegment(
             value: 1,
-            label: Text('状态编辑'),
-            icon: Icon(Icons.tune_rounded),
+            label: Text(tr('状态编辑', 'Status Matrix')),
+            icon: const Icon(Icons.tune_rounded),
           ),
           ButtonSegment(
             value: 2,
-            label: Text('用户预设'),
-            icon: Icon(Icons.library_music_rounded),
+            label: Text(tr('用户预设', 'User Presets')),
+            icon: const Icon(Icons.library_music_rounded),
           ),
         ],
         selected: {_editorPage},
@@ -1349,12 +1459,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: _undoStack.isEmpty ? '撤销' : '撤销：${_undoStack.last.label}',
+            tooltip: _undoStack.isEmpty
+                ? tr('撤销', 'Undo')
+                : tr(
+                    '撤销：${_undoStack.last.label}',
+                    'Undo: ${_undoStack.last.label}',
+                  ),
             onPressed: _undoStack.isEmpty ? null : _undo,
             icon: const Icon(Icons.undo_rounded),
           ),
           IconButton(
-            tooltip: _redoStack.isEmpty ? '重做' : '重做：${_redoStack.last.label}',
+            tooltip: _redoStack.isEmpty
+                ? tr('重做', 'Redo')
+                : tr(
+                    '重做：${_redoStack.last.label}',
+                    'Redo: ${_redoStack.last.label}',
+                  ),
             onPressed: _redoStack.isEmpty ? null : _redo,
             icon: const Icon(Icons.redo_rounded),
           ),
@@ -1420,13 +1540,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 18),
-            const Text(
-              '从一个干净的工作区开始',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            Text(
+              tr('从一个干净的工作区开始', 'Start from a clean workspace'),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
-              '会话以只读方式载入；保存时生成经过校验的新副本。',
+              tr(
+                '会话以只读方式载入；保存时生成经过校验的新副本。',
+                'Sessions are opened read-only; saving creates a verified new copy.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1436,13 +1559,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             FilledButton.icon(
               onPressed: _busy ? null : _open,
               icon: const Icon(Icons.folder_open_rounded),
-              label: const Text('选择 .sprk 文件'),
+              label: Text(tr('选择 .sprk 文件', 'Select .sprk file')),
             ),
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: _busy ? null : _createNewSession,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('新建工程'),
+              label: Text(tr('新建工程', 'New Session')),
             ),
           ],
         ),
@@ -1452,36 +1575,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _rackWorkspace() {
     final panes = [
-      _namePane('原名称', '', true),
-      _namePane('新名称', '点击/拖动多选，可粘贴 Excel 单列内容', false),
+      _namePane(tr('原名称', 'Original'), '', true),
+      _namePane(
+        tr('新名称', 'New Name'),
+        tr(
+          '点击/拖动多选，可粘贴 Excel 单列内容',
+          'Click/drag to select, or paste a column from Excel',
+        ),
+        false,
+      ),
     ];
     final workspaceActions = [
       if (_racks.isNotEmpty)
         OutlinedButton.icon(
           onPressed: _busy ? null : _pasteNames,
           icon: const Icon(Icons.content_paste_rounded, size: 18),
-          label: const Text('批量粘贴'),
+          label: Text(tr('批量粘贴', 'Bulk paste')),
         ),
       if (_racks.isNotEmpty) ...[
         OutlinedButton.icon(
-          onPressed: _busy ? null : () => _batchRename('添加前缀'),
+          onPressed: _busy ? null : () => _batchRename('prefix'),
           icon: const Icon(Icons.vertical_align_top_rounded, size: 18),
-          label: const Text('添加前缀'),
+          label: Text(tr('添加前缀', 'Prefix')),
         ),
         OutlinedButton.icon(
-          onPressed: _busy ? null : () => _batchRename('添加后缀'),
+          onPressed: _busy ? null : () => _batchRename('suffix'),
           icon: const Icon(Icons.vertical_align_bottom_rounded, size: 18),
-          label: const Text('添加后缀'),
+          label: Text(tr('添加后缀', 'Suffix')),
         ),
         OutlinedButton.icon(
-          onPressed: _busy ? null : () => _batchRename('添加编号'),
+          onPressed: _busy ? null : () => _batchRename('number'),
           icon: const Icon(Icons.format_list_numbered_rounded, size: 18),
-          label: const Text('添加编号'),
+          label: Text(tr('添加编号', 'Number')),
         ),
         OutlinedButton.icon(
-          onPressed: _busy ? null : () => _batchRename('查找替换'),
+          onPressed: _busy ? null : () => _batchRename('replace'),
           icon: const Icon(Icons.find_replace_rounded, size: 18),
-          label: const Text('查找替换'),
+          label: Text(tr('查找替换', 'Find & Replace')),
         ),
       ],
     ];
@@ -1635,13 +1765,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 child: TextField(
                                   controller: _editors[i],
                                   enabled: !_busy,
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     isDense: true,
-                                    contentPadding: EdgeInsets.symmetric(
+                                    contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 13,
                                       vertical: 13,
                                     ),
-                                    hintText: '输入通道名称',
+                                    hintText: tr(
+                                      '输入通道名称',
+                                      'Enter channel name',
+                                    ),
                                   ),
                                   onChanged: (value) =>
                                       _onNameChanged(i, value),
@@ -1719,7 +1852,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       Expanded(
         child: Text(
-          _racks.isEmpty ? _status : '$_changeCount 项待保存修改',
+          _racks.isEmpty
+              ? _status
+              : tr('$_changeCount 项待保存修改', '$_changeCount unsaved changes'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -1734,7 +1869,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _saveButton() => FilledButton.icon(
     onPressed: _busy || !_hasPendingEdits ? null : _save,
     icon: const Icon(Icons.save_alt_rounded),
-    label: const Text('保存全部修改'),
+    label: Text(tr('保存全部修改', 'Save all changes')),
   );
 }
 
@@ -2126,7 +2261,7 @@ class _BulkNamesDialogState extends State<BulkNamesDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('批量粘贴通道名称'),
+    title: Text(tr('批量粘贴通道名称', 'Bulk Paste Channel Names')),
     content: SizedBox(
       width: 560,
       height: 420,
@@ -2134,7 +2269,10 @@ class _BulkNamesDialogState extends State<BulkNamesDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '每行一个名称；共 ${widget.rowCount} 行。可直接粘贴 Excel 单列；按住 Option 拖动可竖向选择。',
+            tr(
+              '每行一个名称；共 ${widget.rowCount} 行。可直接粘贴 Excel 单列；按住 Option 拖动可竖向选择。',
+              'One name per line (${widget.rowCount} rows total). Paste a column from Excel; hold Option and drag for vertical selection.',
+            ),
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -2226,13 +2364,16 @@ class _BulkNamesDialogState extends State<BulkNamesDialog> {
                               textAlignVertical: TextAlignVertical.top,
                               keyboardType: TextInputType.multiline,
                               style: _bulkTextStyle,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 border: InputBorder.none,
-                                contentPadding: EdgeInsets.symmetric(
+                                contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                   vertical: 3,
                                 ),
-                                hintText: '例如：\nLead\nGT\nBass',
+                                hintText: tr(
+                                  '例如：\nLead\nGT\nBass',
+                                  'e.g.:\nLead\nGT\nBass',
+                                ),
                               ),
                             ),
                           ),
@@ -2261,7 +2402,7 @@ class _BulkNamesDialogState extends State<BulkNamesDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(tr('取消', 'Cancel')),
       ),
       FilledButton(
         onPressed: () {
@@ -2272,7 +2413,7 @@ class _BulkNamesDialogState extends State<BulkNamesDialog> {
           if (names.isNotEmpty && names.last.trim().isEmpty) names.removeLast();
           Navigator.pop(context, names);
         },
-        child: const Text('应用'),
+        child: Text(tr('应用', 'Apply')),
       ),
     ],
   );

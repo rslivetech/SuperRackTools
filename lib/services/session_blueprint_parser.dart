@@ -1,3 +1,4 @@
+import '../l10n/app_i18n.dart';
 import '../models/session_tools.dart';
 import 'session_service.dart';
 
@@ -8,7 +9,7 @@ class SessionBlueprintParser {
     final rackNames = _lines(channels);
     _validateRackCount(rackNames.length);
     if (rackNames.any((name) => name.isEmpty)) {
-      throw const SessionException('通道名称不能为空。');
+      throw SessionException(tr('通道名称不能为空。', 'Channel names cannot be empty.'));
     }
     final snapshotNames = _lines(
       snapshots,
@@ -27,9 +28,18 @@ class SessionBlueprintParser {
 
   List<String> singleColumnCsv(String content) {
     final rows = _parseCsv(content.replaceFirst('\uFEFF', ''));
-    if (rows.isEmpty) throw const SessionException('CSV 文件中没有名称。');
+    if (rows.isEmpty) {
+      throw SessionException(
+        tr('CSV 文件中没有名称。', 'No names found in the CSV file.'),
+      );
+    }
     if (rows.any((row) => row.length != 1)) {
-      throw const SessionException('请导入只有一列的 CSV，每行填写一个名称。');
+      throw SessionException(
+        tr(
+          '请导入只有一列的 CSV，每行填写一个名称。',
+          'Import a single-column CSV with one name per row.',
+        ),
+      );
     }
     return rows.map((row) => row.single.trim()).toList();
   }
@@ -47,17 +57,23 @@ class SessionBlueprintParser {
 
   void _validateRackCount(int count) {
     if (count == 0 || count > 64) {
-      throw const SessionException('请输入 1 到 64 个通道名称。');
+      throw SessionException(
+        tr('请输入 1 到 64 个通道名称。', 'Enter between 1 and 64 channel names.'),
+      );
     }
   }
 
   void _validateSnapshots(List<String> names) {
     final values = names.map((e) => e.trim()).toList();
     if (values.any((e) => e.isEmpty)) {
-      throw const SessionException('Snapshot 名称不能为空。');
+      throw SessionException(
+        tr('Snapshot 名称不能为空。', 'Snapshot names cannot be empty.'),
+      );
     }
     if (values.map((e) => e.toLowerCase()).toSet().length != values.length) {
-      throw const SessionException('Snapshot 名称不能重复。');
+      throw SessionException(
+        tr('Snapshot 名称不能重复。', 'Snapshot names must be unique.'),
+      );
     }
   }
 
@@ -92,7 +108,11 @@ class SessionBlueprintParser {
         cell.write(char);
       }
     }
-    if (quoted) throw const SessionException('CSV 中有未闭合的引号。');
+    if (quoted) {
+      throw SessionException(
+        tr('CSV 中有未闭合的引号。', 'Unclosed quote in CSV file.'),
+      );
+    }
     if (cell.isNotEmpty || row.isNotEmpty) {
       row.add(cell.toString());
       if (row.any((value) => value.trim().isNotEmpty)) rows.add(row);

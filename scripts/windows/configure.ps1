@@ -25,7 +25,7 @@ $Cmake = Join-Path $Root 'windows/CMakeLists.txt'
 $text = [IO.File]::ReadAllText($Cmake).Replace('set(BINARY_NAME "super_rack_tools")', 'set(BINARY_NAME "SuperRackTools")')
 [IO.File]::WriteAllText($Cmake, $text)
 $Rc = Join-Path $Root 'windows/runner/Runner.rc'
-$text = [IO.File]::ReadAllText($Rc).Replace('super_rack_tools', 'SuperRackTools').Replace('com.example', 'tech.rslive')
+$text = [IO.File]::ReadAllText($Rc).Replace('super_rack_tools', 'SuperRackTools').Replace('com.example', 'RS Live Technologies')
 [IO.File]::WriteAllText($Rc, $text)
 $Main = Join-Path $Root 'windows/runner/main.cpp'
 $text = [IO.File]::ReadAllText($Main).Replace('super_rack_tools', 'SuperRackTools')

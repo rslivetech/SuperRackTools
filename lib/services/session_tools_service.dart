@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:xml/xml.dart';
 
+import '../l10n/app_i18n.dart';
 import '../models/session_tools.dart';
 import '../models/rack.dart';
 import 'session_service.dart';
@@ -86,7 +87,8 @@ class SessionToolsService {
       final rows = db.select('SELECT preset FROM user_presets WHERE id=?', [
         presetId,
       ]);
-      if (rows.isEmpty) throw const SessionException('预设已不存在。');
+      if (rows.isEmpty)
+        throw SessionException(tr('预设已不存在。', 'Preset no longer exists.'));
       return rows.single['preset']! as String;
     } finally {
       db.close();
@@ -156,19 +158,30 @@ class SessionToolsService {
     required int snapshotId,
     required Map<int, String> names,
   }) async {
-    if (names.isEmpty) throw const SessionException('没有选择要修改的通道。');
+    if (names.isEmpty)
+      throw SessionException(
+        tr('没有选择要修改的通道。', 'No channels selected to update.'),
+      );
     await _editCopy(source, destination, (db) {
       db.execute('BEGIN IMMEDIATE');
       try {
         for (final entry in names.entries) {
           final name = entry.value.trim();
-          if (name.isEmpty) throw const SessionException('通道名不能为空。');
+          if (name.isEmpty)
+            throw SessionException(
+              tr('通道名不能为空。', 'Channel name cannot be empty.'),
+            );
           db.execute(
             'UPDATE snapshot_chainer SET name=? WHERE chainer_id=? AND snapshot_id=?',
             [name, entry.key, snapshotId],
           );
           if (db.updatedRows != 1) {
-            throw const SessionException('指定 Snapshot 中找不到选中的 Rack。');
+            throw SessionException(
+              tr(
+                '指定 Snapshot 中找不到选中的 Rack。',
+                'Selected rack was not found in the specified Snapshot.',
+              ),
+            );
           }
         }
         db.execute('COMMIT');
@@ -212,7 +225,8 @@ class SessionToolsService {
             entry.value ? 1 : 0,
             entry.key,
           ]);
-          if (db.updatedRows != 1) throw const SessionException('Rack 已不存在。');
+          if (db.updatedRows != 1)
+            throw SessionException(tr('Rack 已不存在。', 'Rack no longer exists.'));
         }
         for (final entry in pluginBypass.entries) {
           db.execute(
@@ -226,7 +240,9 @@ class SessionToolsService {
             entry.key,
           ]);
           if (db.updatedRows != 1) {
-            throw const SessionException('插件槽位已不存在。');
+            throw SessionException(
+              tr('插件槽位已不存在。', 'Plugin slot no longer exists.'),
+            );
           }
         }
         db.execute('COMMIT');
@@ -250,13 +266,21 @@ class SessionToolsService {
         for (final snapshotEntry in namesBySnapshot.entries) {
           for (final entry in snapshotEntry.value.entries) {
             final name = entry.value.trim();
-            if (name.isEmpty) throw const SessionException('通道名不能为空。');
+            if (name.isEmpty)
+              throw SessionException(
+                tr('通道名不能为空。', 'Channel name cannot be empty.'),
+              );
             db.execute(
               'UPDATE snapshot_chainer SET name=? WHERE chainer_id=? AND snapshot_id=?',
               [name, entry.key, snapshotEntry.key],
             );
             if (db.updatedRows != 1) {
-              throw const SessionException('指定 Snapshot 中找不到选中的 Rack。');
+              throw SessionException(
+                tr(
+                  '指定 Snapshot 中找不到选中的 Rack。',
+                  'Selected rack was not found in the specified Snapshot.',
+                ),
+              );
             }
           }
         }
@@ -293,7 +317,8 @@ class SessionToolsService {
           final row = db.select('SELECT preset FROM user_presets WHERE id=?', [
             entry.key,
           ]);
-          if (row.isEmpty) throw const SessionException('预设已不存在。');
+          if (row.isEmpty)
+            throw SessionException(tr('预设已不存在。', 'Preset no longer exists.'));
           final updated = _renamePresetXml(
             row.first['preset']! as String,
             name,
@@ -347,13 +372,20 @@ class SessionToolsService {
     final document = XmlDocument.parse(await File(xpsPath).readAsString());
     final root = document.rootElement;
     if (root.name.local != 'PresetXMLTree') {
-      throw const SessionException('这不是有效的 XPS 预设文件。');
+      throw SessionException(
+        tr('这不是有效的 XPS 预设文件。', 'This is not a valid XPS preset file.'),
+      );
     }
     final presets = root.findElements('Preset').toList();
     final indexes = selectedIndexes.toList()..sort();
     for (final index in indexes) {
       if (index < 0 || index >= presets.length) {
-        throw const SessionException('预设选择已失效，请重新选择。');
+        throw SessionException(
+          tr(
+            '预设选择已失效，请重新选择。',
+            'Preset selection is no longer valid. Please select again.',
+          ),
+        );
       }
     }
     var imported = 0;
@@ -402,7 +434,9 @@ class SessionToolsService {
   Future<List<XpsPresetInfo>> readXpsPresetNames(String path) async {
     final document = XmlDocument.parse(await File(path).readAsString());
     if (document.rootElement.name.local != 'PresetXMLTree') {
-      throw const SessionException('这不是有效的 XPS 预设文件。');
+      throw SessionException(
+        tr('这不是有效的 XPS 预设文件。', 'This is not a valid XPS preset file.'),
+      );
     }
     return document.rootElement
         .findElements('Preset')
@@ -423,13 +457,20 @@ class SessionToolsService {
   ) async {
     final document = XmlDocument.parse(await File(path).readAsString());
     if (document.rootElement.name.local != 'PresetXMLTree') {
-      throw const SessionException('这不是有效的 XPS 预设文件。');
+      throw SessionException(
+        tr('这不是有效的 XPS 预设文件。', 'This is not a valid XPS preset file.'),
+      );
     }
     final presets = document.rootElement.findElements('Preset').toList();
     final indexes = selectedIndexes.toList()..sort();
     for (final index in indexes) {
       if (index < 0 || index >= presets.length) {
-        throw const SessionException('预设选择已失效，请重新选择。');
+        throw SessionException(
+          tr(
+            '预设选择已失效，请重新选择。',
+            'Preset selection is no longer valid. Please select again.',
+          ),
+        );
       }
     }
     return [
@@ -448,7 +489,8 @@ class SessionToolsService {
     required Set<int> selectedIds,
     PresetEditDraft? draft,
   }) async {
-    if (selectedIds.isEmpty) throw const SessionException('没有选择预设。');
+    if (selectedIds.isEmpty)
+      throw SessionException(tr('没有选择预设。', 'No presets selected.'));
     final db = await _openReadCopy(sessionPath, 'export-presets');
     try {
       _requireTable(db, 'user_presets');
@@ -474,7 +516,9 @@ class SessionToolsService {
         presets.add(element.copy());
       }
       if (presets.length != selectedIds.length) {
-        throw const SessionException('部分选中的预设已不存在。');
+        throw SessionException(
+          tr('部分选中的预设已不存在。', 'Some selected presets no longer exist.'),
+        );
       }
       final root = XmlElement.tag(
         'PresetXMLTree',
@@ -499,10 +543,17 @@ class SessionToolsService {
     required SessionBlueprint blueprint,
   }) async {
     if (blueprint.rackNames.isEmpty || blueprint.rackNames.length > 64) {
-      throw const SessionException('通道数需要在 1 到 64 之间。');
+      throw SessionException(
+        tr('通道数需要在 1 到 64 之间。', 'Channel count must be between 1 and 64.'),
+      );
     }
     if (await File(destination).exists()) {
-      throw const SessionException('目标文件已存在，请选择新文件名。');
+      throw SessionException(
+        tr(
+          '目标文件已存在，请选择新文件名。',
+          'Target file already exists. Choose a new name.',
+        ),
+      );
     }
     _rejectAuxiliary(templatePath);
     final stage = await _stageFile('new-session');
@@ -517,7 +568,12 @@ class SessionToolsService {
             )
             .first['value'];
         if (appVersion != '14.23.62.569 Build R 295380') {
-          throw SessionException('模板版本不符合预期：$appVersion');
+          throw SessionException(
+            tr(
+              '模板版本不符合预期：$appVersion',
+              'Unexpected template version: $appVersion',
+            ),
+          );
         }
         db.execute('PRAGMA foreign_keys=ON');
         db.execute('BEGIN IMMEDIATE');
@@ -590,11 +646,20 @@ class SessionToolsService {
             .first
             .values
             .join('.');
-        if (version != '4.3.0.5') throw const SessionException('新工程结构版本复核失败。');
+        if (version != '4.3.0.5')
+          throw SessionException(
+            tr(
+              '新工程结构版本复核失败。',
+              'New session schema version verification failed.',
+            ),
+          );
         final count = db
             .select('SELECT mixer_channel_count FROM mixer_settings')
             .first['mixer_channel_count'];
-        if (count != 64) throw const SessionException('64 Rack 设置复核失败。');
+        if (count != 64)
+          throw SessionException(
+            tr('64 Rack 设置复核失败。', '64-rack setup verification failed.'),
+          );
       } finally {
         db.close();
       }
@@ -613,10 +678,15 @@ class SessionToolsService {
       p.normalize(p.absolute(source)),
       p.normalize(p.absolute(destination)),
     )) {
-      throw const SessionException('请另存为不同文件名。');
+      throw SessionException(tr('请另存为不同文件名。', 'Save to a different filename.'));
     }
     if (await File(destination).exists()) {
-      throw const SessionException('目标文件已存在，请选择新文件名。');
+      throw SessionException(
+        tr(
+          '目标文件已存在，请选择新文件名。',
+          'Target file already exists. Choose a new name.',
+        ),
+      );
     }
     _rejectAuxiliary(source);
     final stage = await _stageFile('edit-session');
@@ -633,7 +703,9 @@ class SessionToolsService {
       }
       await _publishStage(stage, destination);
     } on SqliteException catch (e) {
-      throw SessionException('SQLite 操作失败：${e.message}');
+      throw SessionException(
+        tr('SQLite 操作失败：${e.message}', 'SQLite operation failed: ${e.message}'),
+      );
     } finally {
       await _deleteStage(stage);
     }
@@ -697,7 +769,12 @@ class SessionToolsService {
     );
     try {
       if (await target.exists()) {
-        throw const SessionException('目标文件已存在，请选择新文件名。');
+        throw SessionException(
+          tr(
+            '目标文件已存在，请选择新文件名。',
+            'Target file already exists. Choose a new name.',
+          ),
+        );
       }
       await stage.copy(sibling.path);
       await SafeFilePublisher.publishNoReplace(sibling, target);
@@ -727,7 +804,8 @@ class SessionToolsService {
         entry.value ? 1 : 0,
         entry.key,
       ]);
-      if (db.updatedRows != 1) throw const SessionException('Rack 已不存在。');
+      if (db.updatedRows != 1)
+        throw SessionException(tr('Rack 已不存在。', 'Rack no longer exists.'));
     }
     for (final entry in draft.pluginBypass.entries) {
       db.execute(
@@ -741,7 +819,9 @@ class SessionToolsService {
         entry.key,
       ]);
       if (db.updatedRows != 1) {
-        throw const SessionException('插件槽位已不存在。');
+        throw SessionException(
+          tr('插件槽位已不存在。', 'Plugin slot no longer exists.'),
+        );
       }
     }
   }
@@ -758,7 +838,8 @@ class SessionToolsService {
       final row = db.select('SELECT preset FROM user_presets WHERE id=?', [
         entry.key,
       ]);
-      if (row.isEmpty) throw const SessionException('预设已不存在。');
+      if (row.isEmpty)
+        throw SessionException(tr('预设已不存在。', 'Preset no longer exists.'));
       db.execute('UPDATE user_presets SET name=?,preset=? WHERE id=?', [
         name,
         _renamePresetXml(row.first['preset']! as String, name),
@@ -849,16 +930,25 @@ class SessionToolsService {
 
   void _verifyDb(Database db) {
     final integrity = db.select('PRAGMA integrity_check').first.values.first;
-    if (integrity != 'ok') throw SessionException('SQLite 完整性检查失败：$integrity');
+    if (integrity != 'ok')
+      throw SessionException(
+        tr(
+          'SQLite 完整性检查失败：$integrity',
+          'SQLite integrity check failed: $integrity',
+        ),
+      );
     final foreignKeys = db.select('PRAGMA foreign_key_check');
-    if (foreignKeys.isNotEmpty) throw const SessionException('外键检查失败。');
+    if (foreignKeys.isNotEmpty)
+      throw SessionException(tr('外键检查失败。', 'Foreign key check failed.'));
   }
 
   void _requireTable(Database db, String name) {
     if (db.select("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?", [
       name,
     ]).isEmpty) {
-      throw SessionException('会话中缺少 $name 表。');
+      throw SessionException(
+        tr('会话中缺少 $name 表。', 'Session is missing required table: $name.'),
+      );
     }
   }
 
@@ -879,7 +969,10 @@ class SessionToolsService {
     for (final suffix in ['-wal', '-shm', '-journal']) {
       if (File('$path$suffix').existsSync()) {
         throw SessionException(
-          '检测到数据库辅助文件 ${p.basename(path)}$suffix，请完全退出 SuperRack 后重试。',
+          tr(
+            '检测到数据库辅助文件 ${p.basename(path)}$suffix，请完全退出 SuperRack 后重试。',
+            'Detected database sidecar file ${p.basename(path)}$suffix. Quit SuperRack completely and try again.',
+          ),
         );
       }
     }
@@ -941,7 +1034,12 @@ class SessionToolsService {
         [toSnapshot],
       ).single['count'];
       if (sourceCount != copiedCount) {
-        throw SessionException('Snapshot 数据复制校验失败：$table。');
+        throw SessionException(
+          tr(
+            'Snapshot 数据复制校验失败：$table。',
+            'Snapshot data copy verification failed: $table.',
+          ),
+        );
       }
     }
   }
@@ -973,7 +1071,9 @@ class SessionToolsService {
         ? root
         : root.findElements('Preset').firstOrNull;
     if (preset == null) {
-      throw const SessionException('预设 XML 中没有 Preset。');
+      throw SessionException(
+        tr('预设 XML 中没有 Preset。', 'No Preset found in preset XML.'),
+      );
     }
     preset.setAttribute('Name', newName);
     for (final data in preset.findAllElements('PresetData')) {
@@ -1003,7 +1103,10 @@ class SessionToolsService {
     final root = XmlDocument.parse(rawXml).rootElement;
     if (root.name.local == 'Preset') return root;
     final preset = root.findElements('Preset').firstOrNull;
-    if (preset == null) throw const SessionException('预设 XML 中没有 Preset。');
+    if (preset == null)
+      throw SessionException(
+        tr('预设 XML 中没有 Preset。', 'No Preset found in preset XML.'),
+      );
     return preset;
   }
 
@@ -1017,12 +1120,15 @@ class SessionToolsService {
     String name, {
     required int exceptId,
   }) {
-    if (name.isEmpty) throw const SessionException('预设名称不能为空。');
+    if (name.isEmpty)
+      throw SessionException(tr('预设名称不能为空。', 'Preset name cannot be empty.'));
     if (db.select(
       'SELECT 1 FROM user_presets WHERE name=? COLLATE NOCASE AND id<>?',
       [name, exceptId],
     ).isNotEmpty) {
-      throw SessionException('已存在同名预设：$name');
+      throw SessionException(
+        tr('已存在同名预设：$name', 'A preset with this name already exists: $name'),
+      );
     }
   }
 

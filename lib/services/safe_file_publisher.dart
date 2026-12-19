@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
+import '../l10n/app_i18n.dart';
+
 /// Atomically publishes a completed sibling file without replacing a target.
 /// The hard-link operation fails if [target] already exists, including when a
 /// competing process creates it after a caller's preliminary existence check.
@@ -17,9 +19,18 @@ class SafeFilePublisher {
         : _linkPosix(sourcePath, targetPath);
     if (!linked) {
       if (await target.exists()) {
-        throw FileSystemException('目标文件已存在，请选择新文件名。', targetPath);
+        throw FileSystemException(
+          tr(
+            '目标文件已存在，请选择新文件名。',
+            'Target file already exists. Choose a new name.',
+          ),
+          targetPath,
+        );
       }
-      throw FileSystemException('无法安全发布文件。', targetPath);
+      throw FileSystemException(
+        tr('无法安全发布文件。', 'Unable to safely publish file.'),
+        targetPath,
+      );
     }
   }
 

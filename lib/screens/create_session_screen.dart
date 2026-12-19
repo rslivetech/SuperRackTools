@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../l10n/app_i18n.dart';
 import '../models/session_tools.dart';
 import '../services/session_blueprint_parser.dart';
 import '../services/session_service.dart';
@@ -60,9 +61,13 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
       target.text = names.join('\n');
       _updatePreview();
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('已导入 ${names.length} 个名称')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr('已导入 ${names.length} 个名称', 'Imported ${names.length} names'),
+            ),
+          ),
+        );
       }
     } on SessionException catch (error) {
       if (mounted) {
@@ -72,9 +77,11 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('读取 CSV 失败：$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(tr('读取 CSV 失败：$error', 'Failed to read CSV: $error')),
+          ),
+        );
       }
     }
   }
@@ -92,7 +99,7 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
     final blueprint = _preview;
     if (blueprint == null) return;
     final picked = await FilePicker.platform.saveFile(
-      dialogTitle: '创建 SuperRack 会话',
+      dialogTitle: tr('创建 SuperRack 会话', 'Create SuperRack session'),
       fileName: 'Untitled',
       type: FileType.custom,
       allowedExtensions: const ['sprk'],
@@ -164,7 +171,7 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('新建工程')),
+    appBar: AppBar(title: Text(tr('新建工程', 'New Session'))),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 920),
@@ -174,7 +181,10 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                '每行一个名称。CSV 只需一列；导入会覆盖对应的名称框。',
+                tr(
+                  '每行一个名称。CSV 只需一列；导入会覆盖对应的名称框。',
+                  'One name per line. CSV must have a single column; importing replaces the field.',
+                ),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -187,19 +197,25 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
                     Expanded(
                       flex: 2,
                       child: _nameEditor(
-                        title: '通道名称',
-                        hint: '每行一个通道名称',
+                        title: tr('通道名称', 'Channel Names'),
+                        hint: tr('每行一个通道名称', 'One channel name per line'),
                         controller: _channels,
-                        importLabel: '导入通道名',
+                        importLabel: tr('导入通道名', 'Import channels'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: _nameEditor(
-                        title: '新建 Snapshot（可选）',
-                        hint: '留空以保留模板中的 Snapshot；如需新增，每行填写一个名称',
+                        title: tr(
+                          '新建 Snapshot（可选）',
+                          'New Snapshots (optional)',
+                        ),
+                        hint: tr(
+                          '留空以保留模板中的 Snapshot；如需新增，每行填写一个名称',
+                          'Leave blank to keep template Snapshots; enter one name per line to add new ones',
+                        ),
                         controller: _snapshots,
-                        importLabel: '导入 Snapshot 名',
+                        importLabel: tr('导入 Snapshot 名', 'Import Snapshots'),
                       ),
                     ),
                   ],
@@ -212,9 +228,16 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
                     child: Text(
                       _error ??
                           (_preview == null
-                              ? '输入通道名称以预览工程'
-                              : '${_preview!.rackNames.length} 个通道 · '
-                                    '${_preview!.snapshotNames.isEmpty ? '保留模板 Snapshot' : '新增 ${_preview!.snapshotNames.length} 个 Snapshot'}'),
+                              ? tr(
+                                  '输入通道名称以预览工程',
+                                  'Enter channel names to preview the session',
+                                )
+                              : tr(
+                                  '${_preview!.rackNames.length} 个通道 · '
+                                      '${_preview!.snapshotNames.isEmpty ? '保留模板 Snapshot' : '新增 ${_preview!.snapshotNames.length} 个 Snapshot'}',
+                                  '${_preview!.rackNames.length} channels · '
+                                      '${_preview!.snapshotNames.isEmpty ? 'Keep template Snapshots' : 'Add ${_preview!.snapshotNames.length} Snapshots'}',
+                                )),
                       style: TextStyle(
                         color: _error == null
                             ? Theme.of(context).colorScheme.onSurfaceVariant
@@ -231,7 +254,7 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.add_rounded),
-                    label: const Text('创建 .sprk'),
+                    label: Text(tr('创建 .sprk', 'Create .sprk')),
                   ),
                 ],
               ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_i18n.dart';
 import '../models/session_tools.dart';
 import '../widgets/editor_selection.dart';
 import '../services/session_service.dart';
@@ -89,7 +90,12 @@ class _MatrixScreenState extends State<MatrixScreen> {
       final snapshots = await _service.readSnapshots(_sessionPath);
       final available = snapshots.where((e) => e.rackCount > 0).toList();
       if (available.isEmpty) {
-        throw const SessionException('会话中没有可编辑的 Snapshot。');
+        throw SessionException(
+          tr(
+            '会话中没有可编辑的 Snapshot。',
+            'No editable Snapshots found in this session.',
+          ),
+        );
       }
       final selected = available.firstWhere(
         (e) => e.id == snapshotId,
@@ -359,7 +365,7 @@ class _MatrixScreenState extends State<MatrixScreen> {
       if (_snapshotValuesEqual(captured, allAfter)) return;
       widget.onCommand(
         EditorCommand(
-          label: '批量调整状态',
+          label: tr('批量调整状态', 'Batch update states'),
           undo: () => _applyAllSnapshotValues(captured),
           redo: () => _applyAllSnapshotValues(allAfter),
         ),
@@ -372,7 +378,7 @@ class _MatrixScreenState extends State<MatrixScreen> {
     if (snapshotId == null) return;
     widget.onCommand(
       EditorCommand(
-        label: '批量调整状态',
+        label: tr('批量调整状态', 'Batch update states'),
         undo: () => _applySnapshotValues(snapshotId, before),
         redo: () => _applySnapshotValues(snapshotId, after),
       ),
@@ -402,7 +408,7 @@ class _MatrixScreenState extends State<MatrixScreen> {
     if (snapshotId == null) return;
     widget.onCommand(
       EditorCommand(
-        label: '调整状态',
+        label: tr('调整状态', 'Update state'),
         undo: () => allScope
             ? _applyAllSnapshotValues(allBefore ?? const {})
             : _applySnapshotValues(snapshotId, before),
@@ -608,9 +614,9 @@ class _MatrixScreenState extends State<MatrixScreen> {
         EditorActionBar(
           actions: [
             for (final action in [
-              ('on', '开启', Icons.power_settings_new_rounded),
-              ('off', '关闭', Icons.power_off_rounded),
-              ('invert', '翻转状态', Icons.swap_horiz_rounded),
+              ('on', tr('开启', 'On'), Icons.power_settings_new_rounded),
+              ('off', tr('关闭', 'Off'), Icons.power_off_rounded),
+              ('invert', tr('翻转状态', 'Invert'), Icons.swap_horiz_rounded),
             ])
               OutlinedButton.icon(
                 onPressed: _busy || _selectedHeaders.isEmpty
@@ -750,7 +756,7 @@ class _MatrixScreenState extends State<MatrixScreen> {
         _headerDragActive = false;
       },
       child: Tooltip(
-        message: '点击或拖动选择 $label',
+        message: tr('点击或拖动选择 $label', 'Click or drag to select $label'),
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Container(
@@ -859,7 +865,7 @@ class _MatrixScreenState extends State<MatrixScreen> {
       if (snapshotId == null) return;
       widget.onCommand(
         EditorCommand(
-          label: '批量调整状态',
+          label: tr('批量调整状态', 'Batch update states'),
           undo: () => allScope
               ? _applyAllSnapshotValues(allBefore ?? const {})
               : _applySnapshotValues(snapshotId, before),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
+import 'package:super_rack_tools/l10n/app_i18n.dart';
 import 'package:super_rack_tools/main.dart';
 import 'package:super_rack_tools/screens/database_screen.dart';
 
@@ -62,7 +63,9 @@ void main() {
         directory.deleteSync(recursive: true);
       });
 
-      await tester.pumpWidget(const SuperRackToolsApp());
+      await tester.pumpWidget(
+        const SuperRackToolsApp(initialLanguage: AppLanguage.zh),
+      );
       await _waitFor(
         tester,
         () => find.byType(TextField).evaluate().isNotEmpty,

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
+import '../l10n/app_i18n.dart';
 import '../models/rack.dart';
 
 class SessionException implements Exception {
@@ -99,14 +100,24 @@ class SessionService {
           WHERE ct.name='Input' AND s.number=-1 ORDER BY o.obj_index
         ''');
         if (rows.isEmpty) {
-          throw const SessionException('文件中没有 Active Snapshot Rack。');
+          throw SessionException(
+            tr(
+              '文件中没有 Active Snapshot Rack。',
+              'No Active Snapshot racks found in this file.',
+            ),
+          );
         }
         return rows.map((row) => Rack.fromRow(row)).toList(growable: false);
       } finally {
         db.close();
       }
     } on SqliteException catch (e) {
-      throw SessionException('无法读取 SuperRack 会话：${e.message}');
+      throw SessionException(
+        tr(
+          '无法读取 SuperRack 会话：${e.message}',
+          'Unable to read SuperRack session: ${e.message}',
+        ),
+      );
     } finally {
       await temp.delete(recursive: true);
     }
@@ -126,23 +137,41 @@ class SessionService {
         ? normalizedSource.toLowerCase() == normalizedDestination.toLowerCase()
         : normalizedSource == normalizedDestination;
     if (samePath) {
-      throw const SessionException('请另存为不同文件名，原件不会被覆盖。');
+      throw SessionException(
+        tr(
+          '请另存为不同文件名，原件不会被覆盖。',
+          'Save to a different filename. The original file will not be overwritten.',
+        ),
+      );
     }
     _rejectAuxiliary(src, const ['-wal', '-journal']);
     _rejectAuxiliary(dst, const ['-wal', '-shm', '-journal']);
     if (await File(dst).exists()) {
-      throw const SessionException('目标文件已存在，请选择新的文件名以免覆盖已有会话。');
+      throw SessionException(
+        tr(
+          '目标文件已存在，请选择新的文件名以免覆盖已有会话。',
+          'Target file already exists. Choose a new name to avoid overwriting it.',
+        ),
+      );
     }
     final racks = await readRacks(src);
     if (rawNames.length != racks.length) {
       throw SessionException(
-        '需要 ${racks.length} 个通道名，当前为 ${rawNames.length} 个。',
+        tr(
+          '需要 ${racks.length} 个通道名，当前为 ${rawNames.length} 个。',
+          'Expected ${racks.length} channel names, got ${rawNames.length}.',
+        ),
       );
     }
     final names = rawNames.map((e) => e.trim()).toList();
     final emptyIndex = names.indexWhere((e) => e.isEmpty);
     if (emptyIndex >= 0) {
-      throw SessionException('第 ${emptyIndex + 1} 个通道名为空。');
+      throw SessionException(
+        tr(
+          '第 ${emptyIndex + 1} 个通道名为空。',
+          'Channel name #${emptyIndex + 1} is empty.',
+        ),
+      );
     }
 
     final directory = Directory(p.dirname(dst));
@@ -176,7 +205,9 @@ class SessionService {
               );
             }
             if (db.updatedRows == 0) {
-              throw const SessionException('写入后复核失败。');
+              throw SessionException(
+                tr('写入后复核失败。', 'Post-write verification failed.'),
+              );
             }
           }
           db.execute('COMMIT');
@@ -190,7 +221,12 @@ class SessionService {
             .values
             .first;
         if (integrity != 'ok') {
-          throw SessionException('SQLite 完整性检查失败：$integrity');
+          throw SessionException(
+            tr(
+              'SQLite 完整性检查失败：$integrity',
+              'SQLite integrity check failed: $integrity',
+            ),
+          );
         }
         final check = db.select(
           '''SELECT sc.name AS name FROM object o
@@ -199,7 +235,9 @@ class SessionService {
         );
         if (check.map((r) => r['name']).join('\u0000') !=
             names.join('\u0000')) {
-          throw const SessionException('保存后名称复核失败。');
+          throw SessionException(
+            tr('保存后名称复核失败。', 'Post-save name verification failed.'),
+          );
         }
       } finally {
         db.close();
@@ -207,7 +245,9 @@ class SessionService {
       // Refuse to overwrite existing destinations; rename stays atomic within the same directory.
       await temp.rename(dst);
     } on SqliteException catch (e) {
-      throw SessionException('SQLite 操作失败：${e.message}');
+      throw SessionException(
+        tr('SQLite 操作失败：${e.message}', 'SQLite operation failed: ${e.message}'),
+      );
     } finally {
       if (await temp.exists()) await temp.delete();
     }
@@ -224,7 +264,9 @@ class SessionService {
       'snapshot',
       'snapshot_chainer',
     })) {
-      throw const SessionException('文件不是受支持的 SuperRack 会话格式。');
+      throw SessionException(
+        tr('文件不是受支持的 SuperRack 会话格式。', 'Unsupported SuperRack session format.'),
+      );
     }
   }
 
@@ -232,7 +274,10 @@ class SessionService {
     for (final suffix in suffixes) {
       if (File('$path$suffix').existsSync()) {
         throw SessionException(
-          '检测到活动数据库辅助文件 ${p.basename(path)}$suffix，请完全退出 SuperRack 后重试。',
+          tr(
+            '检测到活动数据库辅助文件 ${p.basename(path)}$suffix，请完全退出 SuperRack 后重试。',
+            'Detected active database sidecar file ${p.basename(path)}$suffix. Quit SuperRack completely and try again.',
+          ),
         );
       }
     }

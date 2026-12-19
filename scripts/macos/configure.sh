@@ -44,7 +44,7 @@ app_info=project_dir/'Runner/Configs/AppInfo.xcconfig'
 config=(app_info.read_text()
         .replace('PRODUCT_NAME = super_rack_tools','PRODUCT_NAME = SuperRackTools')
         .replace('com.example.superRackTools','tech.rslive.superracktools')
-        .replace('com.example. All rights reserved.','tech.rslive. All rights reserved.'))
+        .replace('com.example. All rights reserved.','RS Live Technologies. All rights reserved.'))
 app_info.write_text(config)
 scheme=p.parent/'xcshareddata/xcschemes/Runner.xcscheme'
 scheme.write_text(scheme.read_text().replace('super_rack_tools.app','SuperRackTools.app').replace('super_rack_tools','SuperRackTools'))

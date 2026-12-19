@@ -1,5 +1,17 @@
 # 更新日志
 
+## v2.0.2 - 2026-12-20
+
+### 功能
+
+- 新增全界面中英文双语适配，并在顶栏添加地球语言切换按钮（支持跟随系统、简体中文、English，预留后续扩展更多语言）。
+- 新增英文版文档 `README.en.md`，并在中英文 README 中添加切换链接、法律声明及 macOS / Windows 常见系统拦截提示 FAQ。
+
+### 修复
+
+- 关闭 macOS App Sandbox，修复新建工程、保存会话、数据库另存为及同目录辅助文件检测时的权限报错（`Operation not permitted`）。
+- 更新关于弹窗与 Windows `Runner.rc` 版本/版权/联系方式元数据，切换仓库信息至 `rslivetech/SuperRackTools` 与 `RS Live Technologies`。
+
 ## v2.0.1 - 2026-10-28
 
 ### 修复

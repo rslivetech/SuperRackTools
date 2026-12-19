@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'l10n/app_i18n.dart';
 import 'screens/home_screen.dart';
 
 void main() => runApp(const SuperRackToolsApp());
 
 class SuperRackToolsApp extends StatefulWidget {
-  const SuperRackToolsApp({super.key});
+  const SuperRackToolsApp({
+    super.key,
+    this.initialLanguage = AppLanguage.system,
+  });
+
+  final AppLanguage initialLanguage;
 
   @override
   State<SuperRackToolsApp> createState() => _SuperRackToolsAppState();
@@ -12,6 +18,18 @@ class SuperRackToolsApp extends StatefulWidget {
 
 class _SuperRackToolsAppState extends State<SuperRackToolsApp> {
   ThemeMode _themeMode = ThemeMode.system;
+  late AppLanguage _language = widget.initialLanguage;
+
+  @override
+  void initState() {
+    super.initState();
+    AppI18n.language = _language;
+  }
+
+  void _setLanguage(AppLanguage language) {
+    AppI18n.language = language;
+    setState(() => _language = language);
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -23,6 +41,8 @@ class _SuperRackToolsAppState extends State<SuperRackToolsApp> {
     home: HomeScreen(
       themeMode: _themeMode,
       onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
+      language: _language,
+      onLanguageChanged: _setLanguage,
     ),
   );
 

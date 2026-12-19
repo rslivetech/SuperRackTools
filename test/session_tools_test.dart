@@ -48,10 +48,13 @@ Future<File> _createSessionFixture(Directory directory) async {
       VALUES(1,0,'Fixture EQ','FTEQ',0,0)
     ''');
     final pluginId = db.lastInsertRowId;
-    db.execute('''
+    db.execute(
+      '''
       INSERT INTO snapshot_plugin(plug_id,preset_id,snapshot_id,setup_type_id,bypass,mute)
       VALUES(?,?, -1,0,0,0)
-    ''', [pluginId, pluginPresetId]);
+    ''',
+      [pluginId, pluginPresetId],
+    );
   } finally {
     db.close();
   }
@@ -78,103 +81,100 @@ void main() {
     }
   });
 
-  test(
-    'creates a 4.3 session and copies rack state into named snapshots',
-    () async {
-      final template = File(p.join(testDirectory.path, 'Empty Session.sprk'));
-      await File(
-        p.join(Directory.current.path, 'assets', 'Empty Session.sprk'),
-      ).copy(template.path);
-      final destination = p.join(testDirectory.path, 'created.sprk');
-      final rackNames = List.generate(64, (i) => 'Rack Name ${i + 1}');
-      final blueprint = parser.plainText(
-        rackNames.join('\n'),
-        'Soundcheck\nShow',
-      );
+  test('creates a 4.3 session and copies rack state into named snapshots', () async {
+    final template = File(p.join(testDirectory.path, 'Empty Session.sprk'));
+    await File(
+      p.join(Directory.current.path, 'assets', 'Empty Session.sprk'),
+    ).copy(template.path);
+    final destination = p.join(testDirectory.path, 'created.sprk');
+    final rackNames = List.generate(64, (i) => 'Rack Name ${i + 1}');
+    final blueprint = parser.plainText(
+      rackNames.join('\n'),
+      'Soundcheck\nShow',
+    );
 
-      await service.createSession(
-        templatePath: template.path,
-        destination: destination,
-        blueprint: blueprint,
-      );
+    await service.createSession(
+      templatePath: template.path,
+      destination: destination,
+      blueprint: blueprint,
+    );
 
-      final db = sqlite3.open(destination, mode: OpenMode.readOnly);
-      try {
+    final db = sqlite3.open(destination, mode: OpenMode.readOnly);
+    try {
+      expect(
+        db
+            .select(
+              'SELECT schema_version_major,schema_version_minor,schema_version_revision,schema_version_patch FROM info WHERE id=0',
+            )
+            .single
+            .values
+            .join('.'),
+        '4.3.0.5',
+      );
+      expect(
+        db
+            .select('SELECT mixer_channel_count FROM mixer_settings')
+            .single['mixer_channel_count'],
+        64,
+      );
+      expect(
+        db
+            .select(
+              "SELECT value FROM file_properties WHERE name='Application Version'",
+            )
+            .single['value'],
+        '14.30.283.991 Build R 312874',
+      );
+      expect(
+        db
+            .select('SELECT name FROM snapshot ORDER BY number')
+            .map((r) => r['name'])
+            .toList(),
+        ['Backup', 'Active', 'Soundcheck', 'Show'],
+      );
+      expect(
+        db
+            .select(
+              "SELECT ext_id FROM snapshot WHERE name IN ('Soundcheck','Show')",
+            )
+            .map((row) => row['ext_id'])
+            .toList(),
+        [null, null],
+      );
+      for (final table in [
+        'snapshot_chainer',
+        'snapshot_chainer_params',
+        'snapshot_scope_settings',
+        'snapshot_hot_plugins',
+        'snapshot_iom',
+        'snapshot_mute_group',
+      ]) {
         expect(
           db
               .select(
-                'SELECT schema_version_major,schema_version_minor,schema_version_revision,schema_version_patch FROM info WHERE id=0',
+                'SELECT count(*) AS n FROM "$table" WHERE snapshot_id IN (0,1)',
               )
-              .single
-              .values
-              .join('.'),
-          '4.3.0.5',
-        );
-        expect(
+              .single['n'],
           db
-              .select('SELECT mixer_channel_count FROM mixer_settings')
-              .single['mixer_channel_count'],
-          64,
+                  .select(
+                    'SELECT count(*) AS n FROM "$table" WHERE snapshot_id=-1',
+                  )
+                  .single['n']! *
+              2,
+          reason: '$table must be copied to each new Snapshot',
         );
-        expect(
-          db
-              .select(
-                "SELECT value FROM file_properties WHERE name='Application Version'",
-              )
-              .single['value'],
-          '14.30.283.991 Build R 312874',
-        );
-        expect(
-          db
-              .select('SELECT name FROM snapshot ORDER BY number')
-              .map((r) => r['name'])
-              .toList(),
-          ['Backup', 'Active', 'Soundcheck', 'Show'],
-        );
-        expect(
-          db
-              .select(
-                "SELECT ext_id FROM snapshot WHERE name IN ('Soundcheck','Show')",
-              )
-              .map((row) => row['ext_id'])
-              .toList(),
-          [null, null],
-        );
-        for (final table in [
-          'snapshot_chainer',
-          'snapshot_chainer_params',
-          'snapshot_scope_settings',
-          'snapshot_hot_plugins',
-          'snapshot_iom',
-          'snapshot_mute_group',
-        ]) {
-          expect(
-            db
-                .select(
-                  'SELECT count(*) AS n FROM "$table" WHERE snapshot_id IN (0,1)',
-                )
-                .single['n'],
-            db
-                .select(
-                      'SELECT count(*) AS n FROM "$table" WHERE snapshot_id=-1',
-                    )
-                    .single['n']! *
-                2,
-            reason: '$table must be copied to each new Snapshot',
-          );
-        }
-        expect(
-          db.select('''SELECT count(*) AS n FROM snapshot_chainer sc
+      }
+      expect(
+        db.select('''SELECT count(*) AS n FROM snapshot_chainer sc
           JOIN snapshot s ON s.id=sc.snapshot_id
           WHERE s.name='Soundcheck' AND sc.name='Rack Name 1' ''').single['n'],
-          1,
-        );
-        expect(db.select('PRAGMA foreign_key_check'), isEmpty);
-      } finally {
-        db.close();
-      }
-    },
-  );
+        1,
+      );
+      expect(db.select('PRAGMA foreign_key_check'), isEmpty);
+    } finally {
+      db.close();
+    }
+  });
 
   test('imports selected XPS entries and exports valid XPS XML', () async {
     final template = File(p.join(testDirectory.path, 'Empty Session.sprk'));
